@@ -444,6 +444,8 @@ sys_io_selftest(void)
   return (uint64)io_user_selftest();
 #elif defined(IO_ACCEPT_SELFTEST)
   return (uint64)io_accept_selftest();
+#elif defined(IO_MERGE_SCHED_SELFTEST)
+  return (uint64)io_merge_sched_selftest();
 #elif defined(IO_MERGE_SELFTEST)
   return (uint64)io_merge_selftest();
 #elif defined(IO_HW_SELFTEST)

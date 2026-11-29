@@ -1,0 +1,209 @@
+// PTO-40 x PTO-41 (Lợi, nhánh ghép tuần 6): READ gộp THẬT đi qua scheduler.
+// Khác io_merge_test.c của Hoàng (dựng nhóm child sẵn rồi gọi thẳng driver):
+// ở đây request đi bằng aio_read_submit() như caller thật, queue tự gộp
+// append/prepend, policy chọn command, dispatcher gọi
+// virtio_disk_try_submit_merged_read() khi chain rảnh. Ảnh đĩa là bản sao do
+// harness chuẩn bị (fixture 32 block cuối, cắt 4 block cuối => capacity 1996).
+//
+// Kỹ thuật ép hàng đợi: giữ used ring (virtio_test_hold_used), gửi 2 READ đơn
+// "chặn" để chiếm 6/8 descriptor, rồi gửi nhóm cần gộp -> mọi try-submit EAGAIN
+// nên nhóm nằm trong queue và được gộp. Thả used ring -> IRQ reap 2 READ chặn
+// -> dispatcher phát command gộp. Không có completion giả: status là của QEMU.
+//
+// Kernel kiểm bất biến (panic nếu sai) và IN: command trong queue, thứ tự
+// DISPATCH, checksum từng child, số avail/used. Thứ tự và checksum đúng do
+// scripts/check-week06-merge-real.py tính độc lập từ spec + fixture.
+// Chỉ build với: make IO_MERGE_SCHED_SELFTEST=1 (kéo theo IO_MERGE_SELFTEST).
+#ifdef IO_MERGE_SCHED_SELFTEST
+#include "types.h"
+#include "param.h"
+#include "riscv.h"
+#include "defs.h"
+#include "spinlock.h"
+#include "fs.h"
+#include "io_request.h"
+
+#define FIXTURE (FSSIZE - 32)
+#define CAPACITY (FSSIZE - 4) // harness cắt 4 block cuối của bản sao ảnh
+#define BLOCK1 (FIXTURE + 0) // READ chặn: phát ngay lúc queue rỗng, không bị gộp
+#define BLOCK2 (FIXTURE + 6)
+#define MAXG 6
+
+struct msched_case {
+  char *name;
+  enum io_policy policy;
+  int max_blocks;
+  uint cap;
+  int n;
+  uint blocks[MAXG];  // thứ tự submit
+  int expect_cmds;    // số command trong queue trước khi thả used ring
+  int expect_merged;  // số command có >= 2 child
+};
+
+static struct msched_case cases[] = {
+  { "fcfs-2block", IO_POLICY_FCFS, 2, CAPACITY, 2, { FIXTURE + 8, FIXTURE + 9 }, 1, 1 },
+  { "fcfs-prepend3", IO_POLICY_FCFS, 4, CAPACITY, 3,
+    { FIXTURE + 11, FIXTURE + 10, FIXTURE + 12 }, 1, 1 },
+  { "fcfs-limit4", IO_POLICY_FCFS, 4, CAPACITY, 5,
+    { FIXTURE + 13, FIXTURE + 14, FIXTURE + 15, FIXTURE + 16, FIXTURE + 17 }, 2, 1 },
+  { "scan-2block", IO_POLICY_SCAN, 2, CAPACITY, 3, { FIXTURE + 20, FIXTURE + 21, FIXTURE + 4 },
+    2, 1 },
+  { "deadline-2block", IO_POLICY_DEADLINE, 2, CAPACITY, 3,
+    { FIXTURE + 24, FIXTURE + 25, FIXTURE + 2 }, 2, 1 },
+  // Biên capacity: 1995 và 1996 KHÔNG được gộp (1996 ngoài thiết bị).
+  { "cap-guard", IO_POLICY_FCFS, 4, CAPACITY, 3, { FSSIZE - 6, FSSIZE - 5, FSSIZE - 4 }, 2, 1 },
+  // Cố ý bỏ biên (cap = FSSIZE): lệnh gộp vượt capacity -> QEMU trả lỗi cho cả
+  // lệnh -> fan-out ERROR cho cả hai child (kể cả block 1995 vốn đọc được).
+  { "device-error-fanout", IO_POLICY_FCFS, 2, FSSIZE, 2, { FSSIZE - 5, FSSIZE - 4 }, 1, 1 },
+};
+#define NCASES (sizeof(cases) / sizeof(cases[0]))
+
+static struct ioq_trace_ev evs[IOQ_TRACE_N];
+
+static void
+expect(int ok, char *what)
+{
+  if (!ok) {
+    printk("IO-MSCHED: FAIL %s\n", what);
+    panic("io_merge_sched_selftest");
+  }
+}
+
+static uchar
+fixture_byte(uint block, uint j)
+{
+  return (uchar)(block * 17 + j * 31 + (j >> 8) * 7);
+}
+
+static void
+require_used(uint count)
+{
+  uint since = ticks;
+  while (virtio_test_used_count() < count)
+    expect(ticks - since < 30, "device did not post used entries");
+}
+
+static void
+submit(uint block, struct io_handle *h)
+{
+  int rc = aio_read_submit(ROOTDEV, block, h);
+  expect(rc == 0, "aio_read_submit");
+}
+
+// Chờ, kiểm byte theo fixture (hoặc EIO), in checksum, release.
+static void
+finish(char *name, uint block, struct io_handle h)
+{
+  int rc = aio_wait(h);
+  int in_device = block < CAPACITY;
+
+  if (rc == 0) {
+    uchar *data = aio_data(h);
+    uint fnv = 2166136261U;
+    expect(data != 0, "DONE child has data");
+    for (uint j = 0; j < BSIZE; j++) {
+      expect(data[j] == fixture_byte(block, j), "child bytes match fixture");
+      fnv = (fnv ^ data[j]) * 16777619U;
+    }
+    printk("IO-MSCHED: %s child block=%d result=DONE fnv1a=%x\n", name, block, fnv);
+  } else {
+    expect(rc == IO_EIO && aio_data(h) == 0, "ERROR child has no data");
+    printk("IO-MSCHED: %s child block=%d result=EIO\n", name, block);
+  }
+  (void)in_device;
+  expect(aio_release(h) == 0, "release terminal child");
+  expect(aio_poll(h) == IO_ENOENT, "stale handle after release");
+}
+
+static void
+run_case(struct msched_case *c)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  struct io_handle hb1, hb2, hg[MAXG];
+  struct io_merge_test_snapshot ring0, ring1;
+  struct ioq_counters q0, q1;
+  struct ioq_cmd_view v;
+  int n0, n1;
+
+  expect(io_set_policy(c->policy) == 0, "set policy");
+  acquire(lk);
+  expect(io_queue_set_merge_locked(c->max_blocks, c->cap) == 0, "set merge");
+  expect(io_queue_count_locked() == 0, "queue empty before case");
+  virtio_merge_test_snapshot_locked(&ring0);
+  io_queue_get_counters_locked(&q0);
+  n0 = io_queue_trace_snapshot_locked(evs, IOQ_TRACE_N);
+  release(lk);
+
+  virtio_test_hold_used(1);
+  submit(BLOCK1, &hb1);
+  submit(BLOCK2, &hb2);
+  for (int i = 0; i < c->n; i++)
+    submit(c->blocks[i], &hg[i]);
+
+  // Nhóm phải nằm trong queue, đã gộp đúng số command.
+  acquire(lk);
+  expect(io_queue_count_locked() == c->n, "group queued behind blockers");
+  expect(io_queue_ncmd_locked() == c->expect_cmds, "command count");
+  for (int k = 0; io_queue_cmd_view_locked(k, &v) == 0; k++)
+    printk("IO-MSCHED: %s Q k=%d start=%d n=%d\n", c->name, k, v.start, v.nblocks);
+  release(lk);
+
+  require_used(2); // QEMU đã xong 2 READ chặn; used ring đang bị giữ
+  virtio_test_hold_used(0);
+
+  finish(c->name, BLOCK1, hb1);
+  finish(c->name, BLOCK2, hb2);
+  for (int i = 0; i < c->n; i++)
+    finish(c->name, c->blocks[i], hg[i]);
+
+  acquire(lk);
+  virtio_merge_test_snapshot_locked(&ring1);
+  io_queue_get_counters_locked(&q1);
+  n1 = io_queue_trace_snapshot_locked(evs, IOQ_TRACE_N);
+  expect(io_queue_set_merge_locked(1, FSSIZE) == 0, "merge off");
+  release(lk);
+
+  uint published = (uint16)(ring1.published - ring0.published);
+  uint used = (uint16)(ring1.reaped - ring0.reaped);
+  uint merged = q1.merged_commands - q0.merged_commands;
+  expect(q1.trace_overflow == q0.trace_overflow, "trace room");
+  expect(published == (uint)(2 + c->expect_cmds) && used == published,
+         "one avail/used entry per command");
+  expect(merged == (uint)c->expect_merged, "merged command count");
+  expect(q1.dispatched - q0.dispatched == (uint)(2 + c->n), "children dispatched");
+  expect(ring1.free_bounce == 2, "bounce free after case");
+  for (int k = n0; k < n1; k++)
+    if (evs[k].kind == IOQ_EV_DISPATCH)
+      printk("IO-MSCHED: %s D pol=%d blk=%d n=%d fb=%d\n", c->name, evs[k].policy,
+             evs[k].blockno, evs[k].nblocks, evs[k].fallback);
+  printk("IO-MSCHED: %s published=%d used=%d merged=%d PASS\n", c->name, published, used,
+         merged);
+}
+
+int
+io_merge_sched_selftest(void)
+{
+  for (int i = 0; i < NCASES; i++)
+    run_case(&cases[i]);
+  expect(io_set_policy(IO_POLICY_FCFS) == 0, "restore FCFS");
+
+  struct io_stats st;
+  struct io_desc_stats desc;
+  struct io_merge_test_snapshot ring;
+  struct spinlock *lk = virtio_disk_io_lock();
+  acquire(lk);
+  io_get_stats_locked(&st);
+  virtio_disk_get_stats_locked(&desc);
+  virtio_merge_test_snapshot_locked(&ring);
+  int qn = io_queue_count_locked();
+  release(lk);
+  expect(st.free_req == IO_NREQ && desc.free_desc == 8 && ring.free_bounce == 2 && qn == 0 &&
+         st.queued == 0 && st.inflight == 0 && st.done == 0 && st.error == 0 &&
+         st.released == st.submitted, "all resources recovered");
+  printk("IO-MSCHED: drain done=%d error=%d released=%d free_req=%d free_desc=%d "
+         "free_bounce=%d\n", st.completed, st.errors, st.released, st.free_req,
+         desc.free_desc, ring.free_bounce);
+  printk("IO-MSCHED: PASS\n");
+  return 0;
+}
+#endif
