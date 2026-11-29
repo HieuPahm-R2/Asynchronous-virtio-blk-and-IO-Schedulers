@@ -43,4 +43,4 @@ Chạy `python3 scripts/check-week04-hoang.py --repeat 1 --results-dir /tmp/pto4
 
 ## Ghép vào đường chạy của nhóm
 
-Hồ sơ hiện kiểm trực tiếp hợp đồng của driver qua selftest với nhóm ứng viên dựng sẵn, trên một máy chạy QEMU. PTO-40 sẽ cấp ứng viên từ FCFS/SCAN/deadline và quyết định fallback. PTO-42 sẽ dùng oracle của nhóm để nghiệm thu nhánh ghép ([báo cáo PTO-42](hieu-pto42.md)). Các ca hủy, orphan/exit, bài đo hiệu năng và tái lập máy hai cho PTO-41 vẫn chờ vòng tích hợp.
+Hồ sơ hiện kiểm trực tiếp hợp đồng của driver qua selftest với nhóm ứng viên dựng sẵn, trên một máy chạy QEMU. PTO-40 sẽ cấp ứng viên từ FCFS/SCAN/deadline và quyết định fallback. PTO-42 sẽ dùng oracle của nhóm để nghiệm thu nhánh ghép. Các ca hủy, orphan/exit, bài đo hiệu năng và tái lập máy hai cho PTO-41 vẫn chờ vòng tích hợp.
