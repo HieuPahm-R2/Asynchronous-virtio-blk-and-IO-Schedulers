@@ -1,0 +1,11 @@
+--- a/kernel/io_queue.c
++++ b/kernel/io_queue.c
+@@ -217,7 +217,7 @@
+     struct io_request *r = child_req(c, i);
+     if (i == 0 || r->enqueue_seq < c->min_seq)
+       c->min_seq = r->enqueue_seq;
+-    if (i == 0 || (int)(r->t_enqueue - c->min_t) < 0)
++    if (i == 0 || (int)(r->t_enqueue - c->min_t) > 0) // MUTANT mg-m6: tuổi = child TRẺ nhất
+       c->min_t = r->t_enqueue;
+   }
+ }

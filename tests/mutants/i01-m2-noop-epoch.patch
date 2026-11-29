@@ -1,6 +1,6 @@
 --- a/kernel/io_queue.c
 +++ b/kernel/io_queue.c
-@@ -452,7 +452,7 @@
+@@ -817,7 +817,7 @@
    if (!policy_valid(policy))
      return IO_EINVAL; // kiểm enum TRƯỚC mọi thay đổi
    if (policy == q.policy)

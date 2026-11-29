@@ -1,11 +1,11 @@
 --- a/kernel/io_queue.c
 +++ b/kernel/io_queue.c
-@@ -251,7 +251,7 @@
-   for (int id = q.head; id != IO_NIL; id = q.by_id[id]->next) {
-     struct io_request *r = q.by_id[id];
-     if (!dl_expired(r, now))
+@@ -496,7 +496,7 @@
+     struct ioq_cmd *c = &q.cmds[ci];
+     if (!dl_expired(c, now))
        continue;
--    if (best == 0 || (int)(r->t_enqueue - best->t_enqueue) < 0)
-+    if (best == 0 || (int)(r->t_enqueue - best->t_enqueue) > 0) // MUTANT (I01): chọn expiry muộn nhất
-       best = r;
+-    if (best == 0 || (int)(c->min_t - best->min_t) < 0)
++    if (best == 0 || (int)(c->min_t - best->min_t) > 0) // MUTANT (I01): chọn expiry muộn nhất
+       best = c;
    }
+   if (best) {

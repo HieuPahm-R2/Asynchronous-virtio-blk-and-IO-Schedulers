@@ -1,0 +1,12 @@
+--- a/kernel/io_queue.c
++++ b/kernel/io_queue.c
+@@ -276,8 +276,7 @@
+ static int
+ merge_target_locked(struct io_request *req, int *prepend)
+ {
+-  if (q.merge_max < 2 || req->op != IO_OP_READ || req->dev != ROOTDEV ||
+-      req->blockno >= q.merge_cap)
++  if (q.merge_max < 2 || req->op != IO_OP_READ || req->dev != ROOTDEV) // MUTANT mg-m3: bỏ biên capacity
+     return IO_NIL;
+   for (int ci = q.head; ci != IO_NIL; ci = q.cmds[ci].next) {
+     struct ioq_cmd *c = &q.cmds[ci];
