@@ -19,6 +19,9 @@ void ioq_hw_trace_reset_locked_for_test(void);
 
 #ifdef IOQ_SELFTEST
 void io_queue_set_submit_for_test(int (*fn)(struct io_request *));
+// W6 PTO-40: driver giả cho lệnh gộp (0 = không nhận lệnh gộp nào).
+void io_queue_set_submit_merged_for_test(int (*fn)(struct io_request *const *, int));
+void ioq_merge_selftest(void);
 // W3-L02: đặt head/direction ban đầu cho fixture SCAN (chỉ khi queue chưa dùng).
 void io_queue_set_scan_start_for_test(uint head, int dir);
 // W4-L01: đồng hồ giả cho fixture deadline (0 = dùng ticks thật).
