@@ -5,6 +5,7 @@
 | `results/baseline/<timestamp>/` | Baseline stock xv6 (bằng chứng tuần 1) | ✅ có |
 | `results/bench/<timestamp>/` | Benchmark scheduler/async (tuần 7+) | ✅ có (dữ liệu thô + tổng hợp) |
 | `results/stress/<timestamp>/` | Log stress ≥ 30 phút | ✅ có (log nén nếu lớn) |
+| `results/week06/<card>/` | Nghiệm thu tuần 6 (PTO-41 backend, PTO-42 oracle/merge/lifecycle) | ✅ có |
 | `results/local/` | Chạy thử hằng ngày, log tạm | ❌ gitignore |
 
 ## Format một lần chạy

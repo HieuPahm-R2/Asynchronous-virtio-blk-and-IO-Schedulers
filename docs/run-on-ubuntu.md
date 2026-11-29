@@ -190,3 +190,148 @@ make baseline                     # khi cần số liệu so sánh
 make demo                                 # 6 phần: môi trường → build → boot → test → baseline → hạ tầng
 make demo DEMO_ARGS=--no-qemu             # chỉ in thông tin, không chạy QEMU
 ```
+
+## 11. Kiểm chứng PTO-42 — merge READ + owner/cancel (từng bước)
+
+Mục tiêu: trên **laptop Ubuntu của bạn**, tái lập đúng kết quả nghiệm thu PTO-42:
+một lệnh `virtio-blk` đọc 2–4 block liền kề cho nhiều child READ; cancel/orphan/exit
+an toàn; oracle độc lập ở host recompute checksum từ fixture; 4 mutant (N1–N4) bị
+bắt và được báo `EXPECTED_FAIL`, không phải `PASS`.
+
+### 11.1. Lấy đúng code
+
+```bash
+cd ~/ET4290
+git fetch origin
+git checkout week6/hieu-pto42-oracle     # nhánh PTO-42 (sau khi PR merge: git checkout main)
+git log --oneline -3                     # phải thấy merge PTO-41 + commit PTO-42
+git status --short                       # rỗng (không có thay đổi dở)
+```
+
+### 11.2. Kiểm tra toolchain (một lần)
+
+```bash
+sudo bash scripts/setup-env.sh          # nếu chưa cài; idempotent
+make env-check                          # in version + build + boot thử
+qemu-system-riscv64 --version | head -1 # phải >= 7.2
+riscv64-linux-gnu-gcc --version | head -1
+python3 --version
+```
+
+### 11.3. Xác nhận production tắt merge (10 giây)
+
+```bash
+make clean && make -j4
+nm kernel/kernel | grep -E 'virtio_disk_try_submit_merged_read|io_accept_selftest|ioq_test_|virtio_test_' \
+  || echo "PRODUCTION SACH: khong co hook/merge"
+```
+
+Kỳ vọng: build xong và in `PRODUCTION SACH...`. Nếu thấy symbol lạ → production
+đang bị lẫn code test, **đừng** nghiệm thu; báo lại nhóm.
+
+### 11.4. Chạy acceptance tự động (1 lệnh, khoảng 6–10 phút)
+
+```bash
+make test-week06-hieu
+```
+
+Lệnh này (script [`scripts/check-week06-hieu.py`](../scripts/check-week06-hieu.py)):
+
+1. build kernel `IO_ACCEPT_SELFTEST=1`, boot QEMU **CPUS=1** và **CPUS=4** chạy
+   16 ca PTO-42 + 8 ca backend PTO-41;
+2. build 4 kernel mutant (`EXTRA_CFLAGS=-DIO_ACCEPT_MUTANT_*`) và boot từng cái để
+   chứng minh ca tương ứng **bắt được mutant**;
+3. build backend-only `IO_MERGE_READ=1` và kiểm symbol (không có hook/selftest);
+4. build production, kiểm không lẫn symbol test, boot thử không có output test;
+5. cuối cùng luôn rebuild production (kể cả khi lỗi) — cây làm việc về trạng thái sạch.
+
+Mỗi boot dùng **bản copy** `fs.img` (fixture 32 block cuối, cắt 4 block cuối — không
+sửa ảnh gốc). Muốn tự chọn thư mục kết quả:
+
+```bash
+python3 scripts/check-week06-hieu.py \
+  --outdir results/week06/hieu-pto42/run-$(date +%Y%m%d-%H%M%S)
+```
+
+### 11.5. Đọc kết quả
+
+```bash
+RUN=$(ls -dt results/week06/hieu-pto42/run-* | head -1); echo "$RUN"
+cat "$RUN/summary.md"
+```
+
+Kỳ vọng dạng:
+
+```text
+| accept | 1 | PASS | accept-cpus1.log |
+| accept | 4 | PASS | accept-cpus4.log |
+| mutant:n1-no-fanout     | 1 | EXPECTED_FAIL | ... |
+| mutant:n2-early-free    | 1 | EXPECTED_FAIL | ... |
+| mutant:n3-merge-inflight| 1 | EXPECTED_FAIL | ... |
+| mutant:n4-wrong-offset  | 1 | EXPECTED_FAIL | ... |
+| production | 3 | PASS | production-cpus3.log |
+```
+
+Xem chi tiết từng ca:
+
+```bash
+grep -E "IO-ACCEPT: (case=|PASS|FAIL|accounting|NOTRUN)" "$RUN/accept-cpus1.log" | head -40
+```
+
+Phải thấy **16 dòng `case=... PASS`**, `IO-ACCEPT: PASS failures=0`,
+`IO-ACCEPT: accounting ... PASS`, `IO-ACCEPT: NOTRUN M8-kill-waiter ...`, và
+`IO-USER-TEST: PASS (rc=0)`. Ca `M9-pool-exhaustion` phải in
+`d_merged_blocks=16` + `d_published=4` — bằng chứng 16 READ đi trong 4 lệnh gộp.
+
+### 11.6. Tự kiểm tra oracle và mutant (không tin một chữ `PASS`)
+
+```bash
+# Oracle host tự tính FNV-1a từ công thức fixture cho từng child:
+grep -c "IO-ACCEPT: child" "$RUN/accept-cpus1.log"
+# 4 mutant: mỗi cái phải bị bắt (script đã assert; xem log làm bằng chứng)
+for f in "$RUN"/mutant-*.log; do echo "== $f"; grep -E "IO-ACCEPT: (FAIL|ABORT)|panic:" "$f" | head -3; done
+```
+
+Kỳ vọng: N1 dừng ở `ABORT ... wait-timeout` hoặc `FAIL` (bỏ fan-out); N2
+`panic: free_desc 2` (double-free); N3 `panic: io_started` (merge INFLIGHT); N4
+`IO-ACCEPT: FAIL ... child-byte-mismatch` (sai offset slice). Nếu một mutant
+**không** bị bắt, script kết thúc exit code 1 — đó là FAIL thật của acceptance.
+
+### 11.7. Hồi quy tối thiểu trước khi báo cáo
+
+```bash
+make test-fast                 # smoke boot + shell (~8 giây)
+make test-week06-hoang         # backend PTO-41 trên cùng code (tùy chọn)
+make test-week04-hoang         # hồi quy policy/switch tuần 4 (~vài phút)
+make clean && make -j4         # chắc chắn quay lại production
+```
+
+### 11.8. Lưu bằng chứng (để nộp / đối chiếu máy hai)
+
+```bash
+RUN=$(ls -dt results/week06/hieu-pto42/run-* | head -1)
+git rev-parse HEAD > "$RUN/identity.txt"
+uname -a >> "$RUN/identity.txt"
+lscpu | head -20 >> "$RUN/identity.txt"
+qemu-system-riscv64 --version | head -1 >> "$RUN/identity.txt"
+riscv64-linux-gnu-gcc --version | head -1 >> "$RUN/identity.txt"
+```
+
+Tối thiểu cần giữ: `summary.md`, `manifest.json`, serial logs, `identity.txt`.
+
+### 11.9. Sự cố riêng của PTO-42
+
+| Triệu chứng | Nguyên nhân | Xử lý |
+| --- | --- | --- |
+| `File exists: results/.../run-...` | chạy lại cùng phút | dùng `--outdir` mới |
+| Chạy 10–20 phút mới xong | build sạch 7 lượt trên ổ chậm (WSL `/mnt/e`) | bình thường; repo trên ext4 nhanh hơn; **đừng Ctrl-C** giữa build (script tự restore production trong `finally`) |
+| `mutant ... NOT detected` | acceptance suite bỏ sót mutant | FAIL thật: xem `mutant-*.log`, ghi rõ case nào không FAIL trước khi báo nhóm |
+| `IO-ACCEPT: ABORT case=... wait-timeout` | child không hoàn tất (kernel/mutant lỗi) | lưu serial log; thường chỉ gặp ở mutant N1 |
+| `IO-ACCEPT: FAIL ... child-byte-mismatch` ở build **accept** | sai byte thật (không phải mutant) | dừng, báo bug: oracle + kernel mismatch |
+| `IO-ACCEPT:` không xuất hiện trong log accept | boot sai cờ | kiểm tra log build `IO_ACCEPT_SELFTEST=1`; xóa build cũ bằng `make clean` |
+| `fs.img: no such file` | chưa build | `make -j4` trước, hoặc để script tự build |
+
+> **M8 (kill waiter) là `NOT RUN`** trong revision này: `aio_wait` chưa kill-aware
+> (xem `docs/week03/lifecycle-review.md` §5.5), nên không có gì để chứng minh.
+> Không được ghi M8 là PASS. Các giới hạn khác: xem `docs/week06/hieu-pto42.md` §6.
+
