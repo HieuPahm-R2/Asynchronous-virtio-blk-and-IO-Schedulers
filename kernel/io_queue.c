@@ -52,6 +52,16 @@ static struct {
   // Trace hữu hạn các sự kiện đã commit (D18); tràn thì đếm, không ghi đè.
   struct ioq_trace_ev trace[IOQ_TRACE_N];
   int ntrace;
+
+#ifdef IO_MERGE_READ
+  // W6-I02 reference merge planner. Default OFF: a production/test build only
+  // merges when a selftest calls ioq_test_set_merge(1), so FCFS/SCAN/deadline
+  // behave exactly as in week 3/4 when merging is not under test.
+  int merge;
+  // Test-only brake: while set, io_dispatch_locked() returns immediately so a
+  // test can queue a group of adjacent READs and merge them in one dispatch.
+  int hold_dispatch;
+#endif
 } q;
 
 // Driver nhận request. Bản thật gọi thẳng try-submit của Hoàng (W2-H01);
@@ -295,10 +305,166 @@ ioq_hw_trace_reset_locked_for_test(void)
 }
 #endif
 
+#ifdef IO_MERGE_READ
+// W6-I02: a merge candidate is a QUEUED READ on the single async device.
+static int
+merge_eligible(struct io_request *r)
+{
+  return r->state == IO_QUEUED && r->op == IO_OP_READ && r->dev == ROOTDEV;
+}
+
+// W6-I02 reference planner: starting from the policy-selected anchor, greedily
+// grow a contiguous block range [lo,hi] by appending hi+1 first and only then
+// prepending lo-1, up to IO_MERGE_MAX_CHILDREN blocks, never past the device
+// capacity. Deterministic: it scans the pending list in enqueue order, so the
+// host oracle can compute the same group from the submitted block list.
+// Returns n >= 1 (n == 1 means "no merge partner"); group[] is ordered by
+// increasing blockno and contains only QUEUED requests.
+static int
+merge_group_locked(struct io_request *anchor, struct io_request *group[IO_MERGE_MAX_CHILDREN])
+{
+  uint lo = anchor->blockno;
+  uint hi = anchor->blockno;
+  int n = 1;
+
+  group[0] = anchor;
+  while (n < IO_MERGE_MAX_CHILDREN) {
+    struct io_request *pick = 0;
+    int prepend = 0;
+
+    if (hi + 1 < FSSIZE) {
+      for (int id = q.head; id != IO_NIL; id = q.by_id[id]->next) {
+        struct io_request *r = q.by_id[id];
+        if (r == anchor || !merge_eligible(r))
+          continue;
+        if (r->blockno == hi + 1) {
+          pick = r;
+          break;
+        }
+      }
+    }
+    if (pick == 0 && lo > 0) {
+      for (int id = q.head; id != IO_NIL; id = q.by_id[id]->next) {
+        struct io_request *r = q.by_id[id];
+        if (r == anchor || !merge_eligible(r))
+          continue;
+        if (r->blockno == lo - 1) {
+          pick = r;
+          prepend = 1;
+          break;
+        }
+      }
+    }
+    if (pick == 0)
+      break;
+    if (prepend) {
+      for (int i = n; i > 0; i--)
+        group[i] = group[i - 1];
+      group[0] = pick;
+      lo--;
+    } else {
+      group[n] = pick;
+      hi++;
+    }
+    n++;
+  }
+  return n;
+}
+#endif
+
+// W6-I02: commit one device command the driver has accepted. n == 1 is the
+// classic single READ (behavior unchanged from week 2-4); n >= 2 is a merged
+// READ command. The child accounting counters (dispatched) still advance by one
+// per child, so the week-4 invariant S = Q + I + C + E keeps holding; the new
+// command counters count device commands/merged blocks separately.
+static void
+commit_dispatch_locked(struct io_request *anchor, struct io_request *group[],
+                       int n, int boundary, enum io_dir newdir, enum ioq_reason rsn)
+{
+  struct ioq_trace_ev ev;
+  uint start = group[0]->blockno;
+  uint end = group[n - 1]->blockno;
+  uint seq = group[0]->enqueue_seq;
+
+  if (boundary) {
+    memset(&ev, 0, sizeof(ev));
+    ev.kind = IOQ_EV_BOUNDARY;
+    ev.policy = q.policy;
+    ev.head_before = ev.head_after = q.logical_head; // không có I/O tới biên
+    ev.dir_before = q.direction;
+    ev.dir_after = newdir;
+    ev.boundary = q.direction == IO_DIR_UP ? FSSIZE - 1 : 0;
+    ev.old_policy = q.policy;
+    ev.batch_after = q.batch_count;
+    ev.epoch = q.epoch;
+    trace_add_locked(&ev);
+    q.cnt.boundary_events++;
+    q.direction = newdir;
+  }
+
+  for (int i = 0; i < n; i++) {
+    if (n > 1)
+      group[i]->flags |= IO_REQ_MERGED;
+    if (group[i]->enqueue_seq < seq)
+      seq = group[i]->enqueue_seq;
+    unlink_locked(group[i]);
+  }
+
+  memset(&ev, 0, sizeof(ev));
+  ev.kind = IOQ_EV_DISPATCH;
+  ev.policy = q.policy;
+  ev.seq = seq;
+  // Position reported for the command: the anchor for FCFS/DEADLINE (the
+  // policy selected it), the movement-edge block for SCAN.
+  if (q.policy == IO_POLICY_SCAN)
+    ev.blockno = q.direction == IO_DIR_UP ? end : start;
+  else
+    ev.blockno = anchor->blockno;
+  ev.start = start;
+  ev.nblocks = (uint)n;
+  ev.head_before = q.logical_head;
+  ev.dir_before = q.direction;
+  if (q.policy == IO_POLICY_SCAN)
+    q.logical_head = q.direction == IO_DIR_UP ? end : start;
+  if (q.policy == IO_POLICY_DEADLINE) {
+    if (rsn == IOQ_RSN_POSITION) {
+      q.batch_count++;
+    } else {
+      q.batch_count = 0; // EXPIRED/FIFO mở batch mới
+      if (rsn == IOQ_RSN_EXPIRED)
+        q.cnt.dl_expired++;
+      else
+        q.cnt.dl_fifo++;
+    }
+  }
+  // D22: nhớ block dispatch cuối ở MỌI policy (logical_head chỉ đổi ở SCAN).
+  // For a merged command the "last block read" is the top of its range.
+  q.last_block = n > 1 ? end : anchor->blockno;
+  q.has_last = 1;
+  ev.head_after = q.logical_head;
+  ev.dir_after = q.direction;
+  ev.reason = rsn;
+  ev.batch_after = q.batch_count;
+  ev.old_policy = q.policy;
+  ev.epoch = q.epoch;
+  trace_add_locked(&ev);
+
+  q.cnt.dispatched += (uint)n;
+  q.cnt.commands_created++;
+  q.cnt.commands_dispatched++;
+  if (n > 1) {
+    q.cnt.merged_commands++;
+    q.cnt.merged_blocks += (uint)n;
+  }
+}
+
 // Gửi xuống driver càng nhiều càng tốt theo policy.
 // Gặp IO_EAGAIN đầu tiên thì dừng và KHÔNG commit gì: request ở nguyên chỗ,
 // giữ enqueue_seq, vẫn QUEUED; head/direction/trace/boundary giữ nguyên.
 // Lần completion/submit sau sẽ gọi lại hàm này; không spin chờ ở đây.
+// W6-I02: with merging enabled, each policy pick first tries to grow a
+// contiguous 2..4-block command; if the merge attempt is declined for any
+// reason the dispatcher falls back to one single-block submit of the anchor.
 void
 io_dispatch_locked(void)
 {
@@ -306,6 +472,11 @@ io_dispatch_locked(void)
   enum io_dir newdir;
   enum ioq_reason rsn;
   int boundary;
+
+#ifdef IO_MERGE_READ
+  if (q.hold_dispatch)
+    return;
+#endif
 
   for (;;) {
     // Recheck expired trước MỖI lần chọn (D21): now đọc lại mỗi vòng.
@@ -323,6 +494,26 @@ io_dispatch_locked(void)
     if (r->state != IO_QUEUED)
       panic("io_dispatch: state");
 
+#ifdef IO_MERGE_READ
+    if (q.merge) {
+      struct io_request *group[IO_MERGE_MAX_CHILDREN];
+      int n = merge_group_locked(r, group);
+
+      if (n >= 2) {
+        int mrc = virtio_disk_try_submit_merged_read(group, n);
+        if (mrc == 0) {
+          commit_dispatch_locked(r, group, n, boundary, newdir, rsn);
+          continue;
+        }
+        // Merging is an optimization: never reject the anchor because the
+        // combined command could not be reserved. Fall back to a single READ.
+        q.cnt.merge_fallback++;
+        if (mrc != IO_EAGAIN && mrc != IO_EINVAL)
+          panic("io_dispatch: merge submit");
+      }
+    }
+#endif
+
     int rc = submit_fn(r);
     if (rc == IO_EAGAIN) {
       q.cnt.eagain++;
@@ -335,57 +526,9 @@ io_dispatch_locked(void)
     if (r->state == IO_QUEUED)
       panic("io_dispatch: accepted but QUEUED");
 
-    // ---- commit (driver đã nhận) ----
-    struct ioq_trace_ev ev;
-    if (boundary) {
-      memset(&ev, 0, sizeof(ev));
-      ev.kind = IOQ_EV_BOUNDARY;
-      ev.policy = q.policy;
-      ev.head_before = ev.head_after = q.logical_head; // không có I/O tới biên
-      ev.dir_before = q.direction;
-      ev.dir_after = newdir;
-      ev.boundary = q.direction == IO_DIR_UP ? FSSIZE - 1 : 0;
-      ev.old_policy = q.policy;
-      ev.batch_after = q.batch_count;
-      ev.epoch = q.epoch;
-      trace_add_locked(&ev);
-      q.cnt.boundary_events++;
-      q.direction = newdir;
-    }
-
-    unlink_locked(r);
-
-    memset(&ev, 0, sizeof(ev));
-    ev.kind = IOQ_EV_DISPATCH;
-    ev.policy = q.policy;
-    ev.seq = r->enqueue_seq;
-    ev.blockno = r->blockno;
-    ev.head_before = q.logical_head;
-    ev.dir_before = q.direction;
-    if (q.policy == IO_POLICY_SCAN)
-      q.logical_head = r->blockno;
-    if (q.policy == IO_POLICY_DEADLINE) {
-      if (rsn == IOQ_RSN_POSITION) {
-        q.batch_count++;
-      } else {
-        q.batch_count = 0; // EXPIRED/FIFO mở batch mới
-        if (rsn == IOQ_RSN_EXPIRED)
-          q.cnt.dl_expired++;
-        else
-          q.cnt.dl_fifo++;
-      }
-    }
-    // D22: nhớ block dispatch cuối ở MỌI policy (logical_head chỉ đổi ở SCAN).
-    q.last_block = r->blockno;
-    q.has_last = 1;
-    ev.head_after = q.logical_head;
-    ev.dir_after = q.direction;
-    ev.reason = rsn;
-    ev.batch_after = q.batch_count;
-    ev.old_policy = q.policy;
-    ev.epoch = q.epoch;
-    trace_add_locked(&ev);
-    q.cnt.dispatched++;
+    struct io_request *one[1];
+    one[0] = r;
+    commit_dispatch_locked(r, one, 1, boundary, newdir, rsn);
   }
 }
 
@@ -516,5 +659,49 @@ io_queue_set_scan_start_for_test(uint head, int dir)
     panic("io_queue_set_scan_start: arg");
   q.logical_head = head;
   q.direction = dir;
+}
+#endif
+
+#ifdef IO_MERGE_SELFTEST
+// ---------------------------------------------------------------------------
+// W6-I02 test-only controls for the acceptance suite (kernel/io_accept_test.c).
+// None of these symbols exists in a production or backend-only build.
+// ---------------------------------------------------------------------------
+void
+ioq_test_set_merge(int on)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  acquire(lk);
+  q.merge = on != 0;
+  release(lk);
+}
+
+void
+ioq_test_hold_dispatch(int hold)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  acquire(lk);
+  q.hold_dispatch = hold != 0;
+  release(lk);
+}
+
+int
+ioq_test_dispatch_held(void)
+{
+  int v;
+
+  acquire(virtio_disk_io_lock());
+  v = q.hold_dispatch;
+  release(virtio_disk_io_lock());
+  return v;
+}
+
+void
+ioq_test_kick_dispatch(void)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  acquire(lk);
+  io_dispatch_locked();
+  release(lk);
 }
 #endif

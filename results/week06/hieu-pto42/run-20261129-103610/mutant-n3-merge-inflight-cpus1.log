@@ -1,0 +1,105 @@
+
+xv6 kernel is booting
+
+IO-ACCEPT: BEGIN build=accept merge=1 fixture_base=1968 cpus=1
+IO-MERGE: child block=1968 bytes=1024 fnv1a=8a4866c5
+IO-MERGE: child block=1969 bytes=1024 fnv1a=3feb88c5
+IO-MERGE: read children=2 reverse=0 published=1 used=1 head=0 PASS
+IO-MERGE: child block=1972 bytes=1024 fnv1a=ca4c48c5
+IO-MERGE: child block=1971 bytes=1024 fnv1a=2bcef8c5
+IO-MERGE: child block=1970 bytes=1024 fnv1a=b515eac5
+IO-MERGE: read children=3 reverse=1 published=1 used=1 head=0 PASS
+IO-MERGE: child block=1976 bytes=1024 fnv1a=9f6f20c5
+IO-MERGE: child block=1975 bytes=1024 fnv1a=b69e22c5
+IO-MERGE: child block=1974 bytes=1024 fnv1a=765f8ec5
+IO-MERGE: child block=1973 bytes=1024 fnv1a=387356c5
+IO-MERGE: read children=4 reverse=1 published=1 used=1 head=0 PASS
+IO-MERGE: injected-EIO children=4 reverse=0 published=1 used=1 head=0 PASS
+IO-MERGE: device-EIO children=4 reverse=0 published=1 used=1 head=0 PASS
+IO-MERGE: child block=1984 bytes=1024 fnv1a=1302eac5
+IO-MERGE: child block=1985 bytes=1024 fnv1a=67d260c5
+IO-MERGE: child block=1986 bytes=1024 fnv1a=b20442c5
+IO-MERGE: child block=1987 bytes=1024 fnv1a=9ae3dcc5
+IO-MERGE: child block=1989 bytes=1024 fnv1a=6038a0c5
+IO-MERGE: child block=1988 bytes=1024 fnv1a=13684ec5
+IO-MERGE: bounce-pressure EAGAIN retry=OK PASS
+IO-MERGE: child block=1984 bytes=1024 fnv1a=1302eac5
+IO-MERGE: child block=1986 bytes=1024 fnv1a=b20442c5
+IO-MERGE: child block=1989 bytes=1024 fnv1a=6038a0c5
+IO-MERGE: child block=1988 bytes=1024 fnv1a=13684ec5
+IO-MERGE: descriptor-pressure EAGAIN retry=OK PASS
+IO-MERGE: child block=1992 bytes=1024 fnv1a=541394c5
+IO-MERGE: child block=1993 bytes=1024 fnv1a=277d34c5
+IO-MERGE: gap duplicate EINVAL recovery=OK PASS
+IO-MERGE: drain done=21 error=8 released=29 free_req=16 free_desc=8 free_bounce=2
+IO-MERGE: PASS
+IO-ACCEPT: child case=M1-append-2 block=1968 bytes=1024 fnv1a=8a4866c5
+IO-ACCEPT: child case=M1-append-2 block=1969 bytes=1024 fnv1a=3feb88c5
+IO-ACCEPT: case=M1-append-2 d_submitted=2 d_completed=2 d_errors=0 d_released=2 d_commands=1 d_merged_cmds=1 d_merged_blocks=2 d_dispatched=2 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=0 d_published=1 d_reaped=1 last_block=1969 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M1-append-3 block=1970 bytes=1024 fnv1a=b515eac5
+IO-ACCEPT: child case=M1-append-3 block=1971 bytes=1024 fnv1a=2bcef8c5
+IO-ACCEPT: child case=M1-append-3 block=1972 bytes=1024 fnv1a=ca4c48c5
+IO-ACCEPT: case=M1-append-3 d_submitted=3 d_completed=3 d_errors=0 d_released=3 d_commands=1 d_merged_cmds=1 d_merged_blocks=3 d_dispatched=3 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=0 d_published=1 d_reaped=1 last_block=1972 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M1-append-4 block=1972 bytes=1024 fnv1a=ca4c48c5
+IO-ACCEPT: child case=M1-append-4 block=1973 bytes=1024 fnv1a=387356c5
+IO-ACCEPT: child case=M1-append-4 block=1974 bytes=1024 fnv1a=765f8ec5
+IO-ACCEPT: child case=M1-append-4 block=1975 bytes=1024 fnv1a=b69e22c5
+IO-ACCEPT: case=M1-append-4 d_submitted=4 d_completed=4 d_errors=0 d_released=4 d_commands=1 d_merged_cmds=1 d_merged_blocks=4 d_dispatched=4 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=0 d_published=1 d_reaped=1 last_block=1975 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M2-prepend-4 block=1982 bytes=1024 fnv1a=3bc438c5
+IO-ACCEPT: child case=M2-prepend-4 block=1981 bytes=1024 fnv1a=9da228c5
+IO-ACCEPT: child case=M2-prepend-4 block=1980 bytes=1024 fnv1a=55ebfac5
+IO-ACCEPT: child case=M2-prepend-4 block=1979 bytes=1024 fnv1a=a9fd96c5
+IO-ACCEPT: case=M2-prepend-4 d_submitted=4 d_completed=4 d_errors=0 d_released=4 d_commands=1 d_merged_cmds=1 d_merged_blocks=4 d_dispatched=4 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=0 d_published=1 d_reaped=1 last_block=1982 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M3-overflow-5 block=1980 bytes=1024 fnv1a=55ebfac5
+IO-ACCEPT: child case=M3-overflow-5 block=1981 bytes=1024 fnv1a=9da228c5
+IO-ACCEPT: child case=M3-overflow-5 block=1982 bytes=1024 fnv1a=3bc438c5
+IO-ACCEPT: child case=M3-overflow-5 block=1983 bytes=1024 fnv1a=bc74ccc5
+IO-ACCEPT: child case=M3-overflow-5 block=1984 bytes=1024 fnv1a=1302eac5
+IO-ACCEPT: case=M3-overflow-5 d_submitted=5 d_completed=5 d_errors=0 d_released=5 d_commands=2 d_merged_cmds=1 d_merged_blocks=4 d_dispatched=5 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=0 d_published=2 d_reaped=2 last_block=1984 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M3-capacity-edge-3 block=1993 bytes=1024 fnv1a=277d34c5
+IO-ACCEPT: child case=M3-capacity-edge-3 block=1994 bytes=1024 fnv1a=49e784c5
+IO-ACCEPT: child case=M3-capacity-edge-3 block=1995 bytes=1024 fnv1a=bd714ec5
+IO-ACCEPT: case=M3-capacity-edge-3 d_submitted=3 d_completed=3 d_errors=0 d_released=3 d_commands=1 d_merged_cmds=1 d_merged_blocks=3 d_dispatched=3 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=0 d_published=1 d_reaped=1 last_block=1995 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M4-cancel-queued block=1985 bytes=1024 fnv1a=67d260c5
+IO-ACCEPT: child case=M4-cancel-queued block=1986 bytes=1024 fnv1a=b20442c5
+IO-ACCEPT: child case=M4-cancel-queued block=1988 bytes=1024 fnv1a=13684ec5
+IO-ACCEPT: case=M4-cancel-queued d_submitted=4 d_completed=3 d_errors=1 d_released=4 d_commands=2 d_merged_cmds=1 d_merged_blocks=2 d_dispatched=3 d_canceled=1 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=0 d_published=2 d_reaped=2 last_block=1988 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: case=M5-orphan-inflight d_submitted=4 d_completed=4 d_errors=0 d_released=4 d_commands=1 d_merged_cmds=1 d_merged_blocks=4 d_dispatched=4 d_canceled=0 d_orphan=4 d_fanout=0 d_fallback=0 d_epoch=0 d_published=1 d_reaped=1 last_block=1992 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: case=M6-exit-queued d_submitted=4 d_completed=0 d_errors=4 d_released=4 d_commands=0 d_merged_cmds=0 d_merged_blocks=0 d_dispatched=0 d_canceled=4 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=0 d_published=0 d_reaped=0 last_block=1992 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M7-stale-handle block=1969 bytes=1024 fnv1a=3feb88c5
+IO-ACCEPT: case=M7-stale-handle d_submitted=1 d_completed=1 d_errors=0 d_released=1 d_commands=1 d_merged_cmds=0 d_merged_blocks=0 d_dispatched=1 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=0 d_published=1 d_reaped=1 last_block=1969 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M-policy-deadline-4 block=1970 bytes=1024 fnv1a=b515eac5
+IO-ACCEPT: child case=M-policy-deadline-4 block=1971 bytes=1024 fnv1a=2bcef8c5
+IO-ACCEPT: child case=M-policy-deadline-4 block=1972 bytes=1024 fnv1a=ca4c48c5
+IO-ACCEPT: child case=M-policy-deadline-4 block=1973 bytes=1024 fnv1a=387356c5
+IO-ACCEPT: case=M-policy-deadline-4 d_submitted=4 d_completed=4 d_errors=0 d_released=4 d_commands=1 d_merged_cmds=1 d_merged_blocks=4 d_dispatched=4 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=2 d_published=1 d_reaped=1 last_block=1973 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M-policy-scan-4 block=1975 bytes=1024 fnv1a=b69e22c5
+IO-ACCEPT: child case=M-policy-scan-4 block=1976 bytes=1024 fnv1a=9f6f20c5
+IO-ACCEPT: child case=M-policy-scan-4 block=1977 bytes=1024 fnv1a=8688a2c5
+IO-ACCEPT: child case=M-policy-scan-4 block=1978 bytes=1024 fnv1a=12f6d6c5
+IO-ACCEPT: case=M-policy-scan-4 d_submitted=4 d_completed=4 d_errors=0 d_released=4 d_commands=1 d_merged_cmds=1 d_merged_blocks=4 d_dispatched=4 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=2 d_published=1 d_reaped=1 last_block=1978 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M-switch-under-load-5 block=1980 bytes=1024 fnv1a=55ebfac5
+IO-ACCEPT: child case=M-switch-under-load-5 block=1981 bytes=1024 fnv1a=9da228c5
+IO-ACCEPT: child case=M-switch-under-load-5 block=1982 bytes=1024 fnv1a=3bc438c5
+IO-ACCEPT: child case=M-switch-under-load-5 block=1983 bytes=1024 fnv1a=bc74ccc5
+IO-ACCEPT: child case=M-switch-under-load-5 block=1984 bytes=1024 fnv1a=1302eac5
+IO-ACCEPT: case=M-switch-under-load-5 d_submitted=5 d_completed=5 d_errors=0 d_released=5 d_commands=2 d_merged_cmds=2 d_merged_blocks=5 d_dispatched=5 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=0 d_epoch=2 d_published=2 d_reaped=2 last_block=1984 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: case=M10-device-error-3 d_submitted=3 d_completed=0 d_errors=3 d_released=3 d_commands=1 d_merged_cmds=1 d_merged_blocks=3 d_dispatched=3 d_canceled=0 d_orphan=0 d_fanout=3 d_fallback=0 d_epoch=0 d_published=1 d_reaped=1 last_block=1993 free_req=16 free_desc=8 free_bounce=2 PASS
+IO-ACCEPT: child case=M9-pool-exhaustion block=1968 bytes=1024 fnv1a=8a4866c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1969 bytes=1024 fnv1a=3feb88c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1970 bytes=1024 fnv1a=b515eac5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1971 bytes=1024 fnv1a=2bcef8c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1972 bytes=1024 fnv1a=ca4c48c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1973 bytes=1024 fnv1a=387356c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1974 bytes=1024 fnv1a=765f8ec5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1975 bytes=1024 fnv1a=b69e22c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1976 bytes=1024 fnv1a=9f6f20c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1977 bytes=1024 fnv1a=8688a2c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1978 bytes=1024 fnv1a=12f6d6c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1979 bytes=1024 fnv1a=a9fd96c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1980 bytes=1024 fnv1a=55ebfac5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1981 bytes=1024 fnv1a=9da228c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1982 bytes=1024 fnv1a=3bc438c5
+IO-ACCEPT: child case=M9-pool-exhaustion block=1983 bytes=1024 fnv1a=bc74ccc5
+IO-ACCEPT: case=M9-pool-exhaustion d_submitted=16 d_completed=16 d_errors=0 d_released=16 d_commands=4 d_merged_cmds=4 d_merged_blocks=16 d_dispatched=16 d_canceled=0 d_orphan=0 d_fanout=0 d_fallback=1 d_epoch=0 d_published=4 d_reaped=4 last_block=1983 free_req=16 free_desc=8 free_bounce=2 PASS
+panic: i

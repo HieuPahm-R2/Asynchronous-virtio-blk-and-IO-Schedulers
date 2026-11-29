@@ -344,6 +344,13 @@ kexit(int status)
   end_op();
   p->cwd = 0;
 
+  // W6-I01: release every async READ slot owned by this process before it
+  // becomes a zombie. QUEUED requests are cancelled; INFLIGHT requests are only
+  // marked ORPHAN (the IRQ completion frees them after the DMA has completed);
+  // terminal slots are freed now. Takes io_lock only, never p->lock, so it does
+  // not invert the documented lock order (docs/week03/lifecycle-review §5.6).
+  io_owner_exit(p->pid);
+
   acquire(&wait_lock);
 
   // Give any children to init.

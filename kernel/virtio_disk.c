@@ -434,9 +434,18 @@ virtio_disk_try_submit_merged_read(struct io_request *const *children, int count
   uint first = FSSIZE;
   for (int i = 0; i < count; i++) {
     struct io_request *req = children[i];
+#ifndef IO_ACCEPT_MUTANT_INFLIGHT
     if (req == 0 || req->state != IO_QUEUED || req->op != IO_OP_READ ||
         req->dev != ROOTDEV || req->blockno >= FSSIZE)
       return IO_EINVAL;
+#else
+    // N3 mutant (IO_ACCEPT_MUTANT_INFLIGHT): the QUEUED-only guard is dropped,
+    // so an already-INFLIGHT child can be double-published. The acceptance
+    // suite's N3 case must catch this; the mutant never ships.
+    if (req == 0 || req->op != IO_OP_READ || req->dev != ROOTDEV ||
+        req->blockno >= FSSIZE)
+      return IO_EINVAL;
+#endif
     if (req->blockno < first)
       first = req->blockno;
   }
@@ -488,23 +497,54 @@ static void
 complete_merged_read(uint head, int status)
 {
   struct merged_read *merge = disk.info[head].merge;
+  int count;
+
   if (merge == 0 || merge->count < 2 || merge->count > IO_MERGE_MAX_CHILDREN)
     panic("virtio merge completion");
-  for (int i = 0; i < merge->count; i++) {
+  count = merge->count;
+#ifdef IO_ACCEPT_MUTANT_EARLY_FREE
+  // N2 mutant: free the descriptor chain twice (the explicit extra free_chain
+  // at the end of this function). free_desc() panics on the second free, so the
+  // acceptance suite reports the mutant as detected; it never ships.
+  merge->count = 0;
+#endif
+  for (int i = 0; i < count; i++) {
     struct io_request *req = merge->child[i].req;
     if (req == 0 || req->gen != merge->child[i].gen ||
         req->state != IO_INFLIGHT || req->head != (int)head)
       panic("virtio merge mapping");
+#ifdef IO_ACCEPT_MUTANT_NO_FANOUT
+    // N1 mutant: only the first child ever becomes terminal; the trailing
+    // children stay INFLIGHT, so the acceptance suite must time out/fail.
+    if (i > 0)
+      continue;
+#endif
 
-    if (status == 0)
+    if (status == 0) {
+#ifdef IO_ACCEPT_MUTANT_OFFSET
+      // N4 mutant: copy every child from the wrong bounce-buffer slice; the
+      // host-side independent oracle must reject the per-child checksums.
+      uint off = (merge->child[i].offset + BSIZE) % (3 * BSIZE);
+      memmove(req->data, merge->data + off, BSIZE);
+#else
       memmove(req->data, merge->data + merge->child[i].offset, BSIZE);
+#endif
+    }
+    // W6-I01: clear the shared head before the terminal transition; the
+    // completion callback may auto-free the slot for an ORPHAN child.
     req->head = IO_NIL;
     io_async_completed_locked(req, status);
   }
   disk.stats.completed_async++;
+  disk.stats.merged_reaped++;
+  if (status != 0)
+    disk.stats.fanout_errors += (uint)count;
   disk.info[head].merge = 0;
   disk.info[head].owner = IO_HEAD_FREE;
   free_chain(head);
+#ifdef IO_ACCEPT_MUTANT_EARLY_FREE
+  free_chain(head); // N2: second free -> panic("free_desc 2")
+#endif
   merge->count = 0;
 }
 #endif

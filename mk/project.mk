@@ -96,3 +96,14 @@ test-week03-stress:
 .PHONY: test-week04-hoang
 test-week04-hoang:
 	$(PYTHON) scripts/check-week04-hoang.py $(HOANG_W4_ARGS)
+
+# W6-H02 (PTO-41): one real DMA command carrying several READ children.
+.PHONY: test-week06-hoang
+test-week06-hoang:
+	$(PYTHON) scripts/check-week06-hoang.py --outdir results/week06/hoang-pto41/verify-$(shell date +%Y%m%d-%H%M%S)
+
+# W6-I02 (PTO-42): merged READ + lifecycle acceptance, independent host oracle
+# and four negative-control mutants. Serial builds; production runs last.
+.PHONY: test-week06-hieu
+test-week06-hieu:
+	$(PYTHON) scripts/check-week06-hieu.py --outdir results/week06/hieu-pto42/run-$(shell date +%Y%m%d-%H%M%S)

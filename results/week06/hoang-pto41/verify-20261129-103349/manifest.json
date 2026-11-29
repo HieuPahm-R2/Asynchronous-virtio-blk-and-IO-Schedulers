@@ -1,0 +1,145 @@
+{
+  "source_commit": "7670a4e2a2537715a48b7262a8db8cff41606c6e",
+  "source_tree_dirty": true,
+  "qemu": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+  "gcc": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "boots": [
+    {
+      "cpus": 1,
+      "duration_s": 0.951,
+      "command": [
+        "qemu-system-riscv64",
+        "-machine",
+        "virt",
+        "-bios",
+        "none",
+        "-kernel",
+        "kernel/kernel",
+        "-m",
+        "128M",
+        "-smp",
+        "1",
+        "-nographic",
+        "-global",
+        "virtio-mmio.force-legacy=false",
+        "-drive",
+        "file=/tmp/hoang-virtio-ucsc14pe/fs.img,if=none,format=raw,id=x0",
+        "-device",
+        "virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0"
+      ],
+      "fixture": {
+        "blocks": [
+          1968,
+          1999
+        ],
+        "block_size": 1024,
+        "verified_free": true,
+        "corrupt_first_byte": false,
+        "image_sha256": "000efb67179be352dd8057c8185cc01ae1276ebea1cabf3f7a6ea2d8dbe6408a",
+        "trim_tail_blocks": 4
+      },
+      "log": "merge-cpu1.log"
+    },
+    {
+      "cpus": 4,
+      "duration_s": 0.781,
+      "command": [
+        "qemu-system-riscv64",
+        "-machine",
+        "virt",
+        "-bios",
+        "none",
+        "-kernel",
+        "kernel/kernel",
+        "-m",
+        "128M",
+        "-smp",
+        "4",
+        "-nographic",
+        "-global",
+        "virtio-mmio.force-legacy=false",
+        "-drive",
+        "file=/tmp/hoang-virtio-6btoxupl/fs.img,if=none,format=raw,id=x0",
+        "-device",
+        "virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0"
+      ],
+      "fixture": {
+        "blocks": [
+          1968,
+          1999
+        ],
+        "block_size": 1024,
+        "verified_free": true,
+        "corrupt_first_byte": false,
+        "image_sha256": "000efb67179be352dd8057c8185cc01ae1276ebea1cabf3f7a6ea2d8dbe6408a",
+        "trim_tail_blocks": 4
+      },
+      "log": "merge-cpu4.log"
+    }
+  ],
+  "test_build": {
+    "kernel_sha256": "c6731d27e0a9f293f037f8d697cd4b61d1bfaf304400f706abdb9c92e3d05a93",
+    "fs_sha256": "765d73d5a68a2210005ea2cc526572aed16b42236d6ab6601425f1885e80e682"
+  },
+  "backend_build": {
+    "kernel_sha256": "834ba6b936589e56bed3259a63c64004558524e0855a47879daadf00821fb6ed",
+    "fs_sha256": "d100cb4c7fad5499ccb01b992c27f4563efd394ab91efd0d551d2b4fb8366aee"
+  },
+  "backend_boot": {
+    "cpus": 3,
+    "duration_s": 0.682,
+    "command": [
+      "qemu-system-riscv64",
+      "-machine",
+      "virt",
+      "-bios",
+      "none",
+      "-kernel",
+      "kernel/kernel",
+      "-m",
+      "128M",
+      "-smp",
+      "3",
+      "-nographic",
+      "-global",
+      "virtio-mmio.force-legacy=false",
+      "-drive",
+      "file=/tmp/hoang-virtio-t5l9dfxv/fs.img,if=none,format=raw,id=x0",
+      "-device",
+      "virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0"
+    ],
+    "fixture": null,
+    "log": "backend-cpu3.log"
+  },
+  "production_build": {
+    "kernel_sha256": "7037fd8be48ab6f2ce28da41ece3e28eab5ea9cf487d507d8427fb7dd4217eee",
+    "fs_sha256": "d100cb4c7fad5499ccb01b992c27f4563efd394ab91efd0d551d2b4fb8366aee"
+  },
+  "production_boot": {
+    "cpus": 3,
+    "duration_s": 0.66,
+    "command": [
+      "qemu-system-riscv64",
+      "-machine",
+      "virt",
+      "-bios",
+      "none",
+      "-kernel",
+      "kernel/kernel",
+      "-m",
+      "128M",
+      "-smp",
+      "3",
+      "-nographic",
+      "-global",
+      "virtio-mmio.force-legacy=false",
+      "-drive",
+      "file=/tmp/hoang-virtio-cw8b_x3r/fs.img,if=none,format=raw,id=x0",
+      "-device",
+      "virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0"
+    ],
+    "fixture": null,
+    "log": "production-cpu3.log"
+  },
+  "status": "PASS"
+}
