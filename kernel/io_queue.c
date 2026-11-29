@@ -77,6 +77,11 @@ static struct {
   // Cấu hình merge cho các enqueue SAU (D24.2).
   int merge_max;  // 1 = tắt
   uint merge_cap; // dải gộp phải < merge_cap (FSSIZE hoặc capacity thiết bị)
+#ifdef IO_MERGE_READ
+  // PTO-42 (Hiếu) test-only brake: while set, io_dispatch_locked() returns at
+  // once so the acceptance suite can queue a whole group before dispatching.
+  int hold_dispatch;
+#endif
 
   // Trạng thái điều phối đã commit (D13). FCFS không dùng head/direction.
   enum io_policy policy;
@@ -563,6 +568,11 @@ io_dispatch_locked(void)
   enum ioq_reason rsn;
   int boundary;
 
+#ifdef IO_MERGE_READ
+  if (q.hold_dispatch)
+    return;
+#endif
+
   for (;;) {
     // Recheck expired trước MỖI lần chọn (D21): now đọc lại mỗi vòng.
     newdir = q.direction;
@@ -659,6 +669,8 @@ io_dispatch_locked(void)
         q.cmd_of[kids[i]->id] = IO_NIL;
         kids[i]->next = IO_NIL;
       }
+      for (int i = 0; i < n; i++)
+        kids[i]->flags |= IO_REQ_MERGED;
       q.count -= n;
       cmd_free_locked(ci);
       q.cnt.merged_commands++;
@@ -670,6 +682,7 @@ io_dispatch_locked(void)
     ev.policy = q.policy;
     ev.seq = ev_seq;
     ev.blockno = ev_start;
+    ev.start = ev_start;
     ev.nblocks = ev_n;
     ev.fallback = (uint)fallback;
     ev.head_before = q.logical_head;
@@ -698,6 +711,7 @@ io_dispatch_locked(void)
     ev.epoch = q.epoch;
     trace_add_locked(&ev);
     q.cnt.dispatched += ev_n; // đếm CHILD (D24.6)
+    q.cnt.commands_created++;
     q.cnt.commands_dispatched++;
   }
 }
@@ -871,5 +885,52 @@ io_queue_set_scan_start_for_test(uint head, int dir)
     panic("io_queue_set_scan_start: arg");
   q.logical_head = head;
   q.direction = dir;
+}
+#endif
+
+#ifdef IO_MERGE_SELFTEST
+// ---------------------------------------------------------------------------
+// PTO-42 (Hiếu) test-only controls for the acceptance suite
+// (kernel/io_accept_test.c). None of these symbols exists in a production or
+// backend-only build. With the PTO-40 queue, "merge on" means later enqueues
+// may join a QUEUED READ command up to IOQ_MERGE_MAX_BLOCKS blocks (D24.2).
+// ---------------------------------------------------------------------------
+void
+ioq_test_set_merge(int on)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  acquire(lk);
+  if (io_queue_set_merge_locked(on ? IOQ_MERGE_MAX_BLOCKS : 1, q.merge_cap) != 0)
+    panic("ioq_test_set_merge");
+  release(lk);
+}
+
+void
+ioq_test_hold_dispatch(int hold)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  acquire(lk);
+  q.hold_dispatch = hold != 0;
+  release(lk);
+}
+
+int
+ioq_test_dispatch_held(void)
+{
+  int v;
+
+  acquire(virtio_disk_io_lock());
+  v = q.hold_dispatch;
+  release(virtio_disk_io_lock());
+  return v;
+}
+
+void
+ioq_test_kick_dispatch(void)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  acquire(lk);
+  io_dispatch_locked();
+  release(lk);
 }
 #endif

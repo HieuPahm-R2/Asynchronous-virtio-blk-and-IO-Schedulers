@@ -246,6 +246,13 @@ descriptor / buffer DMA khi còn `QUEUED`/`INFLIGHT`; `released++` trên mọi �
 auto-free; design DEFERRED toàn bộ nếu core trễ. Implementation chỉ bắt đầu sau khi
 review cơ chế cleanup/coherence (tuần 5+).
 
+> **Cập nhật tuần 6 (PTO-41/PTO-42):** D27 đã được hiện thực **một phần** — backend
+> một lệnh DMA nhiều block (PTO-41), planner merge phía dispatcher chỉ trong build
+> test, và owner/cancel/exit cleanup (W6-I01) — rồi nghiệm thu bằng oracle độc lập +
+> negative control. Chi tiết, counter mở rộng và các giới hạn còn lại:
+> [`../week06/hieu-pto42.md`](../week06/hieu-pto42.md). Production mặc định **vẫn tắt
+> merge**; PTO-40 (queue merge production) là card riêng chưa đóng.
+
 ---
 
 ## 5. Thuật toán tham chiếu

@@ -56,7 +56,7 @@ struct spinlock; // defined in spinlock.h; only a pointer is used here
 #endif
 
 // Public address unit is blockno (not sector). The only conversion for async
-// requests happens in virtio_disk_try_submit_read(): sector = blockno * 2 on the
+// requests happens in the virtio disk driver: sector = blockno * 2 on the
 // pinned driver. Do not multiply twice: the request layer never stores sector.
 #define IO_SECTORS_PER_BLOCK (BSIZE / 512)
 
@@ -73,6 +73,9 @@ struct spinlock; // defined in spinlock.h; only a pointer is used here
 #define IO_EAGAIN (-11) // transient resource shortage (pool full); retry later
 #define IO_EIO    (-5)  // terminal device error (virtio status != 0)
 #define IO_EBUSY  (-16) // release/wait refused while the request is still live
+// W6-I01 (owner/cancel/exit cleanup, docs/week03/lifecycle-review.md §5.3):
+#define IO_EPERM     (-1)   // handle not owned by the calling process
+#define IO_ECANCELED (-125) // terminal status of a request cancelled while QUEUED
 
 // Request lifecycle (single global spinlock protects all of it):
 //   FREE -> ALLOCATED -> QUEUED -> INFLIGHT -> DONE | ERROR -> FREE
@@ -100,6 +103,7 @@ enum io_head_owner {
   IO_HEAD_FREE = 0,
   IO_HEAD_STOCK,
   IO_HEAD_ASYNC,
+  IO_HEAD_ASYNC_MERGED,
 };
 
 // Handle returned to the caller. The caller must present the same (id, gen)
@@ -128,7 +132,17 @@ struct io_request {
   uint t_complete;       // debug/measurement, ticks at terminal state
   uint waiters;          // 0 or 1 in the MVP (single consumer contract)
   uchar data[BSIZE];     // DMA staging buffer, stable address (inside pool BSS)
+  // ---- W6-I01/W6-I02 (appended; existing fields above keep their offsets) ----
+  int owner_pid;  // pid of the submitting process; -1 = kernel-internal staging
+  uint flags;     // IO_REQ_* flags below; cleared on every slot reset
 };
+
+// W6-I01 lifecycle flags. ORPHAN means the owner died while the request was
+// INFLIGHT: virtio-blk cannot abort, so the IRQ completion must fan the result
+// out and then auto-free the slot (never free early, never lose the wakeup).
+#define IO_REQ_ORPHAN 0x1u
+// Debug marker: the request was dispatched as a child of a merged READ command.
+#define IO_REQ_MERGED 0x2u
 
 // Request-layer counters for tests T02/T03/T11. Filled by io_get_stats() in
 // process context; io_get_stats() takes io_lock itself.
@@ -145,6 +159,11 @@ struct io_stats {
   uint released;      // cumulative terminal slots released (not a gauge)
   uint done;          // current DONE slots, still owned until release
   uint error;         // current ERROR slots, still owned until release
+  // ---- W6-I01/W6-I02 (appended; see docs/week06/hieu-pto42.md) ----
+  uint canceled;         // QUEUED requests cancelled by their owner
+  uint orphan_reclaimed; // INFLIGHT requests auto-freed after owner exit
+  uint owner_denied;     // API calls rejected with IO_EPERM
+  uint eintr;            // kill-aware waits interrupted (NOT implemented: 0)
 };
 
 // Driver counters for T08/T11 (owner: W2-H02). Filled in process context by
@@ -155,6 +174,9 @@ struct io_desc_stats {
   uint completed_stock; // used-ring entries owned by the stock path
   uint completed_async; // used-ring entries owned by the async path
   uint head_reuse;      // async heads re-published before caller release (T08)
+  // ---- W6-I02 (appended) ----
+  uint merged_reaped;   // used-ring commands with 2..4 children reaped
+  uint fanout_errors;   // child requests made ERROR by a failed merged command
 };
 
 // ---------------------------------------------------------------------------
@@ -217,8 +239,10 @@ struct ioq_trace_ev {
   uint batch_after;        // deadline batch_count after the event
   enum io_policy old_policy; // SWITCH: policy before; otherwise = policy
   uint epoch;              // policy epoch after the event (SWITCH bumps it)
-  // W6 PTO-40 (appended): one DISPATCH event per queue command (D24).
-  uint nblocks;  // DISPATCH: blocks in the command (1 = single READ); else 0
+  // W6-I02 (appended, layout above unchanged): one DISPATCH event per *command*.
+  uint start;   // first block of the command's contiguous range
+  uint nblocks; // 1 for a single READ, 2..4 for a merged READ command
+  // W6 PTO-40 (appended after PTO-42's start/nblocks):
   uint fallback; // DISPATCH: 1 if a merged command fell back to one child READ
 };
 
@@ -307,6 +331,19 @@ struct io_snapshot {
   struct io_desc_stats desc;
   // timing aggregates
   struct io_latency_stats latency;
+  // ---- W6-I02 (appended): command-level and lifecycle counters ----
+  // commands_created/dispatched count every device command (single or merged);
+  // merged_commands/merged_blocks count only commands with 2..4 children;
+  // dispatched still counts *child* requests, so S = Q+I+C+E keeps holding.
+  uint commands_created;
+  uint commands_dispatched;
+  uint merged_commands;
+  uint merged_blocks;
+  uint merge_fallback;   // merged attempt declined, single READ used instead
+  uint canceled;         // = request-layer canceled
+  uint orphan_reclaimed; // = request-layer orphan_reclaimed
+  uint owner_denied;     // = request-layer owner_denied
+  uint fanout_errors;    // = driver fanout_errors
 };
 
 // ---------------------------------------------------------------------------
@@ -357,6 +394,33 @@ int aio_release(struct io_handle h);
 // Contents are defined only after DONE (aio_wait()==0 / aio_poll()==1) and the
 // caller must treat them as read-only; the pool frees the slot, not the caller.
 void *aio_data(struct io_handle h);
+
+// ---------------------------------------------------------------------------
+// W6-I01 (owner/cancel/exit, docs/week03/lifecycle-review.md §5.3-§5.6).
+// Process context, takes io_lock itself. The owner is the pid recorded by
+// aio_read_submit(); every public handle API above checks it (IO_EPERM).
+// ---------------------------------------------------------------------------
+
+// Cancel a QUEUED request owned by the caller: unlink it from the pending queue
+// under io_lock, mark it ERROR with status IO_ECANCELED, errors++/canceled++,
+// wakeup. The slot is kept until aio_release() (same lifetime as any terminal
+// request). INFLIGHT/terminal -> IO_EBUSY (virtio-blk has no abort). Stale ->
+// IO_ENOENT; another process' handle -> IO_EPERM.
+int aio_cancel(struct io_handle h);
+
+// Give a handle back without reading the result. QUEUED: cancel + auto-free.
+// INFLIGHT: set IO_REQ_ORPHAN; the IRQ completion fans the terminal state out
+// and auto-frees the slot (never before the DMA is complete). Terminal: free.
+// Returns 0 or an IO_E* error (owner check as above).
+int aio_abandon(struct io_handle h);
+
+// Called by kexit() for the exiting process, before it takes p->lock and in
+// process context. Scans all IO_NREQ slots owned by pid:
+//   QUEUED   -> unlink, ERROR/IO_ECANCELED, errors++, canceled++, auto-free;
+//   INFLIGHT -> set ORPHAN (the IRQ completion auto-frees after DMA);
+//   terminal -> auto-free now.
+// Returns after every owned slot is either FREE or marked ORPHAN. Idempotent.
+void io_owner_exit(int pid);
 
 // Fill *out with request-layer counters. Process context; takes io_lock.
 void io_get_stats(struct io_stats *out);
@@ -446,15 +510,18 @@ struct ioq_counters {
   uint policy_switches; // committed runtime switches (no-op/invalid excluded)
   uint dl_expired;      // DEADLINE dispatches chosen as expired
   uint dl_fifo;         // DEADLINE dispatches forced by the batch limit (FIFO)
-  // W6 PTO-40 (appended, D24). `dispatched` above still counts CHILD requests
-  // (+nblocks per command) so S = Q + I + C + E stays a per-request identity.
-  uint commands_dispatched; // queue commands the driver accepted (any size)
-  uint merged_commands;     // accepted commands with nblocks >= 2
-  uint merged_blocks;       // children carried by merged commands
+  // ---- W6-I02 (appended): command-level counters ----
+  uint commands_created;    // device commands committed (single or merged)
+  uint commands_dispatched; // device commands accepted by the driver
+  uint merged_commands;     // commands with 2..4 children
+  uint merged_blocks;       // total blocks carried by merged commands
+  uint merge_fallback;      // merged attempt declined; single READ dispatched
+  // ---- W6 PTO-40 (appended, D24). `dispatched` above still counts CHILD
+  // requests (+nblocks per command) so S = Q + I + C + E stays per-request.
+  // merge_fallback above: merged EAGAIN -> oldest child sent as single READ.
   uint merge_append;        // enqueues appended to the tail block of a command
   uint merge_prepend;       // enqueues prepended before the start of a command
   uint merge_split;         // middle-of-range detaches that split a command
-  uint merge_fallback;      // merged EAGAIN -> one child sent as single READ
   uint merge_eagain;        // merged try-submits refused with IO_EAGAIN
   uint removed;             // QUEUED children removed (D17: cancel/cleanup)
 };
@@ -572,6 +639,16 @@ struct spinlock *virtio_disk_io_lock(void);
 // process or IRQ context (the dispatcher runs from both); never sleeps.
 int virtio_disk_try_submit_read(struct io_request *req);
 
+#ifdef IO_MERGE_READ
+#define IO_MERGE_MAX_CHILDREN 4
+
+// The caller selects QUEUED reads from one contiguous ROOTDEV range and
+// retains the lock across this call and unlinking of accepted INFLIGHT requests
+// from the pending list, as in the single-read dispatcher. Child order may be
+// arbitrary. IO_EINVAL and IO_EAGAIN leave all children queued and unpublished.
+int virtio_disk_try_submit_merged_read(struct io_request *const *children, int count);
+#endif
+
 // Complete one async request that the driver just reaped from the used ring.
 // The driver has already validated the head->request mapping and copied the
 // 1-byte device status into dev_status. Sets DONE (dev_status == 0) or ERROR,
@@ -584,7 +661,7 @@ void io_async_completed_locked(struct io_request *req, int dev_status);
 // max_inflight while simultaneous INFLIGHT states are still observable.
 void io_started_locked(struct io_request *req, int head);
 
-#if defined(IO_HW_SELFTEST) || defined(IO_POLICY_STRESS_SELFTEST)
+#if defined(IO_HW_SELFTEST) || defined(IO_POLICY_STRESS_SELFTEST) || defined(IO_MERGE_SELFTEST)
 // Test-only controls over real device completions. Holding used processing
 // does not prevent DMA: buffers/chains stay live until actual reaping.
 void virtio_test_hold_used(int hold);
@@ -595,6 +672,38 @@ void virtio_test_status(struct io_handle h, int status);
 void virtio_test_unhold_locked(void);
 void io_hw_set_wait_hook(void (*fn)(void));
 int io_hw_selftest(void);
+#endif
+
+#ifdef IO_MERGE_SELFTEST
+struct io_merge_test_snapshot {
+  uint16 published;
+  uint16 reaped;
+  uint used_head;
+  int free_bounce;
+};
+void virtio_merge_test_snapshot_locked(struct io_merge_test_snapshot *out);
+struct io_request *io_merge_test_stage_locked(uint blockno);
+int io_merge_selftest(void);
+
+// W6-I02 acceptance hooks for the queue-side merge planner and lifecycle cases.
+// All of them are test-only (never compiled into a production kernel).
+// Enable/disable merging at runtime (default: off, so FCFS/SCAN/deadline keep
+// their week-3/4 behavior bit-for-bit until a test explicitly turns it on).
+void ioq_test_set_merge(int on);
+// While held, io_dispatch_locked() returns immediately, so a test can make a
+// group of adjacent READs reach QUEUED together and then merge them in one
+// controlled dispatch (ioq_test_kick_dispatch()).
+void ioq_test_hold_dispatch(int hold);
+int ioq_test_dispatch_held(void);
+void ioq_test_kick_dispatch(void);
+#endif
+
+#ifdef IO_ACCEPT_SELFTEST
+// W6-I02 acceptance suite: merged-READ oracle cases M1-M10 + negative controls
+// N1-N3 and lifecycle cases (cancel/orphan/done-on-exit/stale). Runs from the
+// init process through SYS_io_selftest; prints IO-ACCEPT: ... markers that the
+// host-side independent oracle (scripts/check-week06-hieu.py) checks.
+int io_accept_selftest(void);
 #endif
 
 // ---------------------------------------------------------------------------

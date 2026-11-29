@@ -1,0 +1,6 @@
+
+xv6 kernel is booting
+
+IO-ACCEPT: BEGIN build=accept merge=1 fixture_base=1968 cpus=1
+IO-MERGE: FAIL child block bytes
+panic:

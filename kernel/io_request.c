@@ -7,6 +7,7 @@
 #include "riscv.h"
 #include "defs.h"
 #include "spinlock.h"
+#include "proc.h"
 #include "fs.h"
 #include "io_request.h"
 
@@ -58,6 +59,44 @@ io_next_gen(uint gen)
   return gen;
 }
 
+// W6-I01: return a slot to the pool without a caller-held handle. Every
+// auto-free path (cancel while QUEUED, owner exit, ORPHAN completion) funnels
+// through here so released++/gen++ happen exactly once per terminal request.
+static void
+io_slot_free_locked(struct io_request *req)
+{
+  io_counters.released++;
+  req->gen = io_next_gen(req->gen);
+  req->state = IO_SLOT_FREE;
+  req->op = IO_OP_READ;
+  req->status = 0;
+  req->dev = 0;
+  req->blockno = 0;
+  req->enqueue_seq = 0;
+  req->next = IO_NIL;
+  req->head = IO_NIL;
+  req->t_enqueue = 0;
+  req->t_dispatch = 0;
+  req->t_complete = 0;
+  req->waiters = 0;
+  req->owner_pid = -1;
+  req->flags = 0;
+}
+
+// W6-I01: owner check for the public handle API. Slots staged by kernel-internal
+// tests have owner_pid = -1 and are never restricted to one process.
+static int
+io_owner_ok_locked(struct io_request *req)
+{
+  if (req->owner_pid < 0)
+    return 1;
+  if (myproc() == 0 || myproc()->pid != req->owner_pid) {
+    io_counters.owner_denied++;
+    return 0;
+  }
+  return 1;
+}
+
 // One-time boot init. Called from main() once, after virtio_disk_init() (so the
 // driver lock exists) and before userinit(). Boot CPU only; no concurrency yet.
 void
@@ -77,6 +116,8 @@ io_init(void)
     req->op = IO_OP_READ;
     req->next = IO_NIL;
     req->head = IO_NIL;
+    req->owner_pid = -1;
+    req->flags = 0;
   }
   io_queue_init();
   release(lk);
@@ -104,6 +145,8 @@ aio_read_submit(uint dev, uint blockno, struct io_handle *out)
   }
   req->dev = dev;
   req->blockno = blockno;
+  req->owner_pid = myproc()->pid; // W6-I01: owner for cancel/exit/owner check
+  req->flags = 0;
   io_counters.submitted++;
   io_queue_enqueue_locked(req);
   out->id = req->id;
@@ -112,6 +155,25 @@ aio_read_submit(uint dev, uint blockno, struct io_handle *out)
   release(lk);
   return 0;
 }
+
+#ifdef IO_MERGE_SELFTEST
+// The driver selftest stages candidates without a scheduler merge policy.
+struct io_request *
+io_merge_test_stage_locked(uint blockno)
+{
+  if (!holding(virtio_disk_io_lock()))
+    panic("io merge stage lock");
+  struct io_request *req = io_alloc_slot_locked();
+  if (req == 0)
+    panic("io merge test pool full");
+  req->dev = ROOTDEV;
+  req->blockno = blockno;
+  req->t_enqueue = ticks;
+  req->state = IO_QUEUED;
+  io_counters.submitted++;
+  return req;
+}
+#endif
 
 void
 io_started_locked(struct io_request *req, int head)
@@ -155,6 +217,8 @@ io_alloc_slot_locked(void)
     req->t_dispatch = 0;
     req->t_complete = 0;
     req->waiters = 0;
+    req->owner_pid = -1;
+    req->flags = 0;
     return req;
   }
 
@@ -193,20 +257,7 @@ io_release_locked(struct io_handle h)
   if (req->waiters != 0)
     return IO_EBUSY;
 
-  io_counters.released++;
-  req->gen = io_next_gen(req->gen);
-  req->state = IO_SLOT_FREE;
-  req->op = IO_OP_READ;
-  req->status = 0;
-  req->dev = 0;
-  req->blockno = 0;
-  req->enqueue_seq = 0;
-  req->next = IO_NIL;
-  req->head = IO_NIL;
-  req->t_enqueue = 0;
-  req->t_dispatch = 0;
-  req->t_complete = 0;
-  req->waiters = 0;
+  io_slot_free_locked(req);
   return 0;
 }
 
@@ -215,13 +266,116 @@ int
 aio_release(struct io_handle h)
 {
   struct spinlock *lk = virtio_disk_io_lock();
+  struct io_request *req;
   int rc;
 
   acquire(lk);
-  rc = io_release_locked(h);
+  req = io_lookup_handle_locked(h);
+  if (req == 0)
+    rc = IO_ENOENT;
+  else if (!io_owner_ok_locked(req))
+    rc = IO_EPERM;
+  else
+    rc = io_release_locked(h);
   release(lk);
   return rc;
 }
+
+// W6-I01: cancel a QUEUED request owned by the caller. The slot becomes a
+// normal terminal ERROR slot and stays owned by the caller until aio_release();
+// an INFLIGHT request cannot be aborted (virtio-blk has no abort) -> EBUSY.
+int
+aio_cancel(struct io_handle h)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  struct io_request *req;
+  int rc;
+
+  acquire(lk);
+  req = io_lookup_handle_locked(h);
+  if (req == 0)
+    rc = IO_ENOENT;
+  else if (!io_owner_ok_locked(req))
+    rc = IO_EPERM;
+  else if (req->state != IO_QUEUED)
+    rc = IO_EBUSY;
+  else {
+    io_queue_remove_locked(req);
+    req->status = IO_ECANCELED;
+    req->state = IO_ERROR;
+    req->t_complete = ticks;
+    io_counters.errors++;
+    io_counters.canceled++;
+    wakeup(req);
+    rc = 0;
+  }
+  release(lk);
+  return rc;
+}
+
+// W6-I01: give the handle back without consuming the result.
+int
+aio_abandon(struct io_handle h)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  struct io_request *req;
+  int rc = 0;
+
+  acquire(lk);
+  req = io_lookup_handle_locked(h);
+  if (req == 0)
+    rc = IO_ENOENT;
+  else if (!io_owner_ok_locked(req))
+    rc = IO_EPERM;
+  else if (req->state == IO_QUEUED) {
+    io_queue_remove_locked(req);
+    req->status = IO_ECANCELED;
+    io_counters.errors++;
+    io_counters.canceled++;
+    wakeup(req);
+    io_slot_free_locked(req);
+  } else if (req->state == IO_INFLIGHT) {
+    // virtio-blk has no abort: mark the slot and let the IRQ completion free it
+    // after the DMA buffer/descriptor have actually been returned.
+    req->flags |= IO_REQ_ORPHAN;
+  } else {
+    io_slot_free_locked(req);
+  }
+  release(lk);
+  return rc;
+}
+
+// W6-I01: called from kexit() before p->lock (see docs/week03/lifecycle-review
+// §5.6 for the lock-order argument). Never frees an INFLIGHT slot: it only sets
+// ORPHAN, and the IRQ completion path auto-frees it after the device is done.
+void
+io_owner_exit(int pid)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+
+  if (pid < 0)
+    return;
+  acquire(lk);
+  for (int i = 0; i < IO_NREQ; i++) {
+    struct io_request *req = &io_pool[i];
+    if (req->state == IO_SLOT_FREE || req->owner_pid != pid)
+      continue;
+    if (req->state == IO_QUEUED) {
+      io_queue_remove_locked(req);
+      req->status = IO_ECANCELED;
+      io_counters.errors++;
+      io_counters.canceled++;
+      wakeup(req);
+      io_slot_free_locked(req);
+    } else if (req->state == IO_INFLIGHT) {
+      req->flags |= IO_REQ_ORPHAN; // never free before the DMA completes
+    } else {
+      io_slot_free_locked(req); // DONE/ERROR: nobody will release it now
+    }
+  }
+  release(lk);
+}
+
 
 // W4-L02 (D22): runtime policy switch for kernel control code (no syscall yet).
 // Takes io_lock itself, so it serialises with submit, dispatch and the IRQ
@@ -343,6 +497,16 @@ io_snapshot_locked(struct io_snapshot *out)
   out->last_block = ps.last_block;
   out->has_last = ps.has_last;
   out->latency = io_latency;
+  // W6-I02 command-level and lifecycle counters (same single io_lock window).
+  out->commands_created = qc.commands_created;
+  out->commands_dispatched = qc.commands_dispatched;
+  out->merged_commands = qc.merged_commands;
+  out->merged_blocks = qc.merged_blocks;
+  out->merge_fallback = qc.merge_fallback;
+  out->canceled = st.canceled;
+  out->orphan_reclaimed = st.orphan_reclaimed;
+  out->owner_denied = st.owner_denied;
+  out->fanout_errors = out->desc.fanout_errors;
 }
 
 // Public wrapper: process context; takes io_lock exactly once.
@@ -372,6 +536,8 @@ aio_poll(struct io_handle h)
   req = io_lookup_handle_locked(h);
   if (req == 0)
     rc = IO_ENOENT;
+  else if (!io_owner_ok_locked(req))
+    rc = IO_EPERM;
   else if (req->state == IO_DONE)
     rc = 1;
   else if (req->state == IO_ERROR)
@@ -401,6 +567,10 @@ aio_wait(struct io_handle h)
   if (req == 0) {
     release(lk);
     return IO_ENOENT;
+  }
+  if (!io_owner_ok_locked(req)) {
+    release(lk);
+    return IO_EPERM;
   }
   if (req->waiters != 0) {
     release(lk);
@@ -450,7 +620,7 @@ aio_data(struct io_handle h)
 
   acquire(lk);
   req = io_lookup_handle_locked(h);
-  data = (req != 0 && req->state == IO_DONE) ? req->data : 0;
+  data = (req != 0 && io_owner_ok_locked(req) && req->state == IO_DONE) ? req->data : 0;
   release(lk);
   return data;
 }
@@ -501,6 +671,14 @@ io_async_completed_locked(struct io_request *req, int dev_status)
   }
   req->t_complete = ticks;
   io_latency_record_locked(req);
+  // W6-I01: owner died while this request was INFLIGHT. The DMA is complete and
+  // the driver has already returned the chain/bounce buffer, so the slot can be
+  // reclaimed now -- exactly once -- without any caller-held handle.
+  if (req->flags & IO_REQ_ORPHAN) {
+    io_counters.orphan_reclaimed++;
+    io_slot_free_locked(req);
+    return;
+  }
   wakeup(req);
 }
 

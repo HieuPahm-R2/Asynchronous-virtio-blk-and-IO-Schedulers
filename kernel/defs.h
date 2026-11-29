@@ -187,6 +187,13 @@ void            virtio_disk_intr(void);
 void            io_init(void);
 void            io_selftest(void);
 
+// W6-I01: called from kexit() before p->lock is taken (process context).
+// W6-I02 test-only acceptance suite entry (SYS_io_selftest dispatch).
+void            io_owner_exit(int pid);
+#ifdef IO_ACCEPT_SELFTEST
+int             io_accept_selftest(void);
+#endif
+
 // io_request.c test-only hooks: defined and called only in -DIO_SELFTEST
 // builds (`make test-io`). A production kernel never contains these symbols.
 #ifdef IO_SELFTEST
