@@ -23,7 +23,7 @@
 | [`week04/report-hieu.md`](week04/report-hieu.md) | **Báo cáo hoàn thiện tuần 4 của Hiếu**: W4-G01/I01/I02, kết quả PASS/EXPECTED_FAIL/NOT RUN, giới hạn, cách tái lập |
 | [`week05/README.md`](week05/README.md) | **Hồ sơ tuần 5 (Hiếu + Lợi)**: rà trạng thái/chốt candidate, máy hai, tích hợp main, chốt merge/owner-cancel, demo |
 | [`week06/README.md`](week06/README.md) | **Hồ sơ tuần 6**: PTO-41 (một lệnh DMA nhiều block) và PTO-42 (oracle độc lập + negative controls cho merge/lifecycle), evidence tuần 6 |
-| [`week06/hieu-pto42.md`](week06/hieu-pto42.md) | **Báo cáo PTO-42 của Hiếu**: 16 ca merge/lifecycle, 4 mutant EXPECTED_FAIL, kết quả PASS CPU1/4, giới hạn (M8 NOT RUN), đối chiếu tiêu chí |
+| [`week06/hieu-pto42.md`](week06/hieu-pto42.md) · [`PDF`](week06/report-hieu-pto42.pdf) | **Báo cáo PTO-42 của Hiếu**: 16 ca merge/lifecycle, 4 mutant EXPECTED_FAIL, kết quả PASS CPU1/4, giới hạn (M8 NOT RUN), đối chiếu tiêu chí |
 | [`run-on-ubuntu.md` §11](run-on-ubuntu.md) | **Hướng dẫn từng bước kiểm chứng PTO-42** trên laptop Ubuntu (output kỳ vọng + sự cố) |
 
 ## Quy ước

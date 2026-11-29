@@ -5,7 +5,7 @@ Thư mục này chứa hồ sơ tuần 6 cho hai card đang làm trên nhánh tu
 | File | Card | Nội dung | Trạng thái |
 | :--- | :---: | :--- | :---: |
 | [`hoang-pto41.md`](hoang-pto41.md) | **PTO-41** | Một lệnh virtio-blk đọc nhiều block, fan-out completion từng child; interface cho dispatcher (`virtio_disk_try_submit_merged_read`) | PASS trên QEMU CPU1/4; đang chờ review/integrate |
-| [`hieu-pto42.md`](hieu-pto42.md) | **PTO-42** | Nghiệm thu nhánh ghép bằng **oracle độc lập** + **negative controls**: merge 2–4 block qua queue, lifecycle cancel/orphan/exit, 4 mutant, PASS/EXPECTED_FAIL/NOT RUN | PASS 16/16 ca CPU1/4; 4/4 mutant bị bắt; M8 NOT RUN |
+| [`hieu-pto42.md`](hieu-pto42.md) · [`PDF`](report-hieu-pto42.pdf) | **PTO-42** | Nghiệm thu nhánh ghép bằng **oracle độc lập** + **negative controls**: merge 2–4 block qua queue, lifecycle cancel/orphan/exit, 4 mutant, PASS/EXPECTED_FAIL/NOT RUN | PASS 16/16 ca CPU1/4; 4/4 mutant bị bắt; M8 NOT RUN |
 | [`../plan/03_Tien_do_va_ke_hoach_tuan_6_23-29-11-2026.pdf`](../plan/03_Tien_do_va_ke_hoach_tuan_6_23-29-11-2026.pdf) | Kế hoạch | Bản kế hoạch tuần 6 (23–29/11/2026) của nhóm | — |
 | [`../run-on-ubuntu.md`](../run-on-ubuntu.md) §11 | Runbook | Các bước tái lập PTO-42 trên laptop Ubuntu | — |
 
