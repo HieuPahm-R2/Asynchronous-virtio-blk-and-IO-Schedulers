@@ -8,7 +8,7 @@
 | Nền code | `origin/main` `43cc544` + merge nhánh PTO-41 `week6/hoang-pto41-multi-block-dma` (`54ae98b`) |
 | Ngày chốt | 29/11/2026 |
 | Kết quả chính | **PASS** 16/16 ca trên CPU1 và CPU4; **4/4 mutant bị bắt (EXPECTED_FAIL)**; production build PASS và không lẫn code test; **M8 NOT RUN** (lý do ở §6) |
-| Evidence | `results/week06/hieu-pto42/run-20261129-103113/` (serial logs + `manifest.json` + `summary.md`) |
+| Evidence | `results/week06/hieu-pto42/run-20261129-103610/` (serial logs + `manifest.json` + `summary.md`) |
 
 > **Cách xác định phạm vi card (minh bạch).** Phiên này **không truy cập được Jira**
 > (không có credential trong môi trường), nên không đọc/không sửa nội dung card.
@@ -69,12 +69,13 @@ Nhánh nghiệm thu gồm **bốn lớp**, tất cả cùng một revision:
 
 ## 4. Kết quả chạy (evidence)
 
-**Revision chạy:** `7670a4e` (merge PTO-41 vào nhánh PTO-42) + thay đổi PTO-42 trong
-working tree; sau khi commit, code tương đương. **Máy:** WSL2 Ubuntu 24.04,
-`riscv64-linux-gnu-` GCC 13.3.0, **QEMU 8.2.2**; CPUS 1 và 4. Lệnh:
+**Revision chạy:** `b668008` (commit PTO-42 trên nhánh `week6/hieu-pto42-oracle`, nền
+merge PTO-41 `7670a4e`); **working tree sạch** — `manifest.json` ghi `dirty: ""`.
+**Máy:** WSL2 Ubuntu 24.04, `riscv64-linux-gnu-` GCC 13.3.0, **QEMU 8.2.2**; CPUS 1
+và 4. Lệnh:
 
 ```bash
-python3 scripts/check-week06-hieu.py --outdir results/week06/hieu-pto42/run-20261129-103113
+python3 scripts/check-week06-hieu.py --outdir results/week06/hieu-pto42/run-20261129-103610
 ```
 
 ### 4.1. Ca merge + lifecycle (CPU1 và CPU4 giống nhau)
@@ -194,7 +195,7 @@ không bị bắt, script kết thúc **exit 1** — đã kiểm tra bằng các
 
 - Code bắt buộc trước khi nghiệm thu: `make clean && make -j4` (production) rồi
   `make test-fast` phải 2/2 PASS. Kết quả mẫu:
-  `results/week06/hieu-pto42/run-20261129-103113/`.
+  `results/week06/hieu-pto42/run-20261129-103610/`.
 
 ## 8. Đối chiếu tiêu chí nghiệm thu W6-I02 / PTO-42
 
