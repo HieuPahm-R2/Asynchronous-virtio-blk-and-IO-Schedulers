@@ -32,6 +32,7 @@ OBJS = \
   $K/io_request.o \
   $K/io_request_test.o \
   $K/io_merge_test.o \
+  $K/io_merge_sched_test.o \
   $K/io_queue.o \
   $K/io_queue_test.o \
   $K/io_queue_merge_test.o \
@@ -100,7 +101,9 @@ endif
 ifdef IO_HW_SELFTEST
 CFLAGS += -DIO_HW_SELFTEST
 endif
-ifdef IO_MERGE_SELFTEST
+ifdef IO_MERGE_SCHED_SELFTEST
+CFLAGS += -DIO_MERGE_SCHED_SELFTEST -DIO_MERGE_SELFTEST -DIO_MERGE_READ
+else ifdef IO_MERGE_SELFTEST
 CFLAGS += -DIO_MERGE_SELFTEST -DIO_MERGE_READ
 else ifdef IO_MERGE_READ
 CFLAGS += -DIO_MERGE_READ
