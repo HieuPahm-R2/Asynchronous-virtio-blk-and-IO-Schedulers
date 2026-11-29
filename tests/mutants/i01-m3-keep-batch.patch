@@ -1,7 +1,6 @@
 --- a/kernel/io_queue.c
 +++ b/kernel/io_queue.c
-@@ -465,8 +465,8 @@
-     q.logical_head = q.has_last ? q.last_block : 0;
+@@ -831,7 +831,7 @@
      q.direction = IO_DIR_UP;
    }
    if (policy == IO_POLICY_DEADLINE)

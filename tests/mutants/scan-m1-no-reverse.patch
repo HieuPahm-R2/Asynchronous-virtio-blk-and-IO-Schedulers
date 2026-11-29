@@ -1,6 +1,6 @@
 --- a/kernel/io_queue.c
 +++ b/kernel/io_queue.c
-@@ -340,7 +340,7 @@
+@@ -634,7 +634,7 @@
        ev.epoch = q.epoch;
        trace_add_locked(&ev);
        q.cnt.boundary_events++;
@@ -8,4 +8,4 @@
 +      // MUTANT M1: quên đảo chiều sau biên
      }
  
-     unlink_locked(r);
+     uint ev_seq, ev_start, ev_n, last;

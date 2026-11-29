@@ -218,6 +218,9 @@ struct ioq_trace_ev {
   uint batch_after;        // deadline batch_count after the event
   enum io_policy old_policy; // SWITCH: policy before; otherwise = policy
   uint epoch;              // policy epoch after the event (SWITCH bumps it)
+  // W6 PTO-40 (appended): one DISPATCH event per queue command (D24).
+  uint nblocks;  // DISPATCH: blocks in the command (1 = single READ); else 0
+  uint fallback; // DISPATCH: 1 if a merged command fell back to one child READ
 };
 
 // Observable SCAN state for review/tests (snapshot under io_lock, D18/D20).
@@ -444,6 +447,17 @@ struct ioq_counters {
   uint policy_switches; // committed runtime switches (no-op/invalid excluded)
   uint dl_expired;      // DEADLINE dispatches chosen as expired
   uint dl_fifo;         // DEADLINE dispatches forced by the batch limit (FIFO)
+  // W6 PTO-40 (appended, D24). `dispatched` above still counts CHILD requests
+  // (+nblocks per command) so S = Q + I + C + E stays a per-request identity.
+  uint commands_dispatched; // queue commands the driver accepted (any size)
+  uint merged_commands;     // accepted commands with nblocks >= 2
+  uint merged_blocks;       // children carried by merged commands
+  uint merge_append;        // enqueues appended to the tail block of a command
+  uint merge_prepend;       // enqueues prepended before the start of a command
+  uint merge_split;         // middle-of-range detaches that split a command
+  uint merge_fallback;      // merged EAGAIN -> one child sent as single READ
+  uint merge_eagain;        // merged try-submits refused with IO_EAGAIN
+  uint removed;             // QUEUED children removed (D17: cancel/cleanup)
 };
 
 // Copy the committed queue counters. Context: io_lock held; no sleep/alloc.
@@ -463,6 +477,10 @@ int io_queue_trace_locked(uint *out, int max);
 // head/tail/count/by_id/next invariants and the enqueue_seq of every remaining
 // request. Returns void; it is a contract violation to pass a non-QUEUED
 // request. Used by SCAN tests and by the future cancel/orphan cleanup (W3-I01).
+// W6 PTO-40: if req is a child of a merged command, only req leaves: an end
+// block shrinks the command, a middle block splits it into two commands. Every
+// remaining child keeps seq/t_enqueue; each part is re-keyed by its own oldest
+// child and re-inserted in min_seq order. Nothing is dispatched here.
 void io_queue_remove_locked(struct io_request *req);
 
 // Snapshot the committed SCAN state (head/direction/policy/boundary count).
@@ -485,6 +503,43 @@ int io_queue_set_policy_locked(enum io_policy policy);
 
 // Snapshot of deadline/switch state. Context: io_lock held.
 void io_queue_get_policy_state_locked(struct ioq_policy_state *out);
+
+// ---------------------------------------------------------------------------
+// W6 PTO-40 (Lợi): queue commands and READ merge (D24, docs/week06/
+// queue-merge-contract.md). The queue holds exactly ONE entry per command; a
+// command covers 1..IOQ_MERGE_MAX_BLOCKS contiguous blocks, each block one
+// child request (the slot whose handle the caller holds). Children are never
+// visible to a policy on their own. Policy keys of a command:
+//   FCFS     min_seq (oldest child)          tie: list order (= min_seq)
+//   DEADLINE oldest child t_enqueue, expiry  POSITION: lowest start
+//   SCAN     UP: start, DOWN: end; a command containing the head is picked
+//            first; after dispatch head = end (UP) or start (DOWN)
+// Merge is OFF unless enabled (max_blocks 1). Only QUEUED READs on ROOTDEV that
+// extend a command at end+1 (append) or start-1 (prepend), stay below cap and
+// do not overlap the command are merged. A duplicate/overlapping block gets its
+// own command. Children keep their own seq/t_enqueue/gen forever.
+// ---------------------------------------------------------------------------
+#define IOQ_MERGE_MAX_BLOCKS 4 // 4 x BSIZE = 4096 B, one bounce buffer
+
+// Configure merge for FUTURE enqueues (existing commands are not regrouped).
+// max_blocks 1 = off, 2..IOQ_MERGE_MAX_BLOCKS = on; cap_blocks bounds the
+// merged range (exclusive, 1..FSSIZE; pass FSSIZE or the device capacity).
+// Returns IO_EINVAL, without any change, for a bad argument or when this build
+// has no merged backend (neither IO_MERGE_READ nor IOQ_SELFTEST).
+// Context: io_lock held.
+int io_queue_set_merge_locked(int max_blocks, uint cap_blocks);
+
+// Snapshot of one queue command for tests/oracle (index 0 = list head).
+// Returns 0, or -1 when idx >= number of commands. Context: io_lock held.
+struct ioq_cmd_view {
+  uint start;
+  uint nblocks;
+  uint min_seq;
+  uint min_t;
+  int child[IOQ_MERGE_MAX_BLOCKS]; // request id of block start+i
+};
+int io_queue_cmd_view_locked(int idx, struct ioq_cmd_view *out);
+int io_queue_ncmd_locked(void);
 
 // Process-context wrapper: takes io_lock itself. Kernel control only in week 4
 // (no user syscall yet). Production boots FCFS; nothing calls this by default.

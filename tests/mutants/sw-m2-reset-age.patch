@@ -1,11 +1,14 @@
 --- a/kernel/io_queue.c
 +++ b/kernel/io_queue.c
-@@ -467,6 +467,8 @@
+@@ -832,6 +832,11 @@
    }
    if (policy == IO_POLICY_DEADLINE)
      q.batch_count = 0;
-+  for (int id = q.head; id != IO_NIL; id = q.by_id[id]->next)
-+    q.by_id[id]->t_enqueue = now_locked(); // MUTANT: trẻ hóa tuổi khi switch
++  for (int ci = q.head; ci != IO_NIL; ci = q.cmds[ci].next) {
++    q.cmds[ci].min_t = now_locked(); // MUTANT: trẻ hóa tuổi khi switch
++    for (int i = 0; i < (int)q.cmds[ci].nblocks; i++)
++      q.by_id[q.cmds[ci].child[i]]->t_enqueue = q.cmds[ci].min_t;
++  }
    q.policy = policy;
    q.epoch++;
    q.cnt.policy_switches++;

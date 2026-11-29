@@ -1,11 +1,11 @@
 --- a/kernel/io_queue.c
 +++ b/kernel/io_queue.c
-@@ -150,7 +150,7 @@
-   for (int id = q.head; id != IO_NIL; id = q.by_id[id]->next) {
-     struct io_request *r = q.by_id[id];
+@@ -437,7 +437,7 @@
+     struct ioq_cmd *c = &q.cmds[ci];
+     uint p = scan_pos(c, dir);
      if (dir == IO_DIR_UP) {
--      if (r->blockno > q.logical_head && (best == 0 || r->blockno < best->blockno))
-+      if (r->blockno > q.logical_head && (best == 0 || r->blockno <= best->blockno) /* MUTANT M2: tie lấy seq lớn */)
-         best = r;
+-      if (p > q.logical_head && (best == 0 || p < scan_pos(best, dir)))
++      if (p > q.logical_head && (best == 0 || p <= scan_pos(best, dir)) /* MUTANT M2: tie lấy seq lớn */)
+         best = c;
      } else {
-       if (r->blockno < q.logical_head && (best == 0 || r->blockno > best->blockno))
+       if (p < q.logical_head && (best == 0 || p > scan_pos(best, dir)))
