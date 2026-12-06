@@ -1,0 +1,91 @@
+{
+  "card": "PTO-40 x PTO-41",
+  "source_commit": "a408bb7c759944407ce3d945fc75bc3af05d8481",
+  "source_tree_dirty": false,
+  "qemu": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+  "gcc": "riscv64-unknown-elf-gcc (13.2.0-11ubuntu1+12) 13.2.0",
+  "boots": [
+    {
+      "cpus": 1,
+      "duration_s": 0.425,
+      "command": [
+        "qemu-system-riscv64",
+        "-machine",
+        "virt",
+        "-bios",
+        "none",
+        "-kernel",
+        "kernel/kernel",
+        "-m",
+        "128M",
+        "-smp",
+        "1",
+        "-nographic",
+        "-global",
+        "virtio-mmio.force-legacy=false",
+        "-drive",
+        "file=/tmp/hoang-virtio-6l8yv8fu/fs.img,if=none,format=raw,id=x0",
+        "-device",
+        "virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0"
+      ],
+      "fixture": {
+        "blocks": [
+          1968,
+          1999
+        ],
+        "block_size": 1024,
+        "verified_free": true,
+        "corrupt_first_byte": false,
+        "image_sha256": "5cc5daedc3ba0158b9627d7d45347f23a879731e0909e29490b86fe67e73174e",
+        "trim_tail_blocks": 4
+      },
+      "log": "msched-cpu1.log"
+    },
+    {
+      "cpus": 4,
+      "duration_s": 0.479,
+      "command": [
+        "qemu-system-riscv64",
+        "-machine",
+        "virt",
+        "-bios",
+        "none",
+        "-kernel",
+        "kernel/kernel",
+        "-m",
+        "128M",
+        "-smp",
+        "4",
+        "-nographic",
+        "-global",
+        "virtio-mmio.force-legacy=false",
+        "-drive",
+        "file=/tmp/hoang-virtio-809s6lja/fs.img,if=none,format=raw,id=x0",
+        "-device",
+        "virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0"
+      ],
+      "fixture": {
+        "blocks": [
+          1968,
+          1999
+        ],
+        "block_size": 1024,
+        "verified_free": true,
+        "corrupt_first_byte": false,
+        "image_sha256": "5cc5daedc3ba0158b9627d7d45347f23a879731e0909e29490b86fe67e73174e",
+        "trim_tail_blocks": 4
+      },
+      "log": "msched-cpu4.log"
+    }
+  ],
+  "errors": [],
+  "test_build": {
+    "kernel_sha256": "613885334fc83a740859b1e8b6e7ed00a7be8b79d9588ee9584e0bb3960b4a54",
+    "fs_sha256": "4b7ca77d5839dd335046651298831ea47f26b6b9117dedb25c1a3ac7c9e5e678"
+  },
+  "production_build": {
+    "kernel_sha256": "2185198d5351c907776a9f98374bc898102c6df8a883f02d0e224656ae493812",
+    "fs_sha256": "e4ae7ebdfde5e6328f900931db3f249e1785ee7eedc48cf5a0ffc6f249b56d43"
+  },
+  "status": "PASS"
+}

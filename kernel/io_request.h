@@ -629,6 +629,8 @@ void io_queue_set_policy(enum io_policy policy);
 // there is exactly one lock and no lock-order inversion between queue and driver.
 // Implemented by W2-H01; callable after virtio_disk_init().
 struct spinlock *virtio_disk_io_lock(void);
+// Whole filesystem blocks, capped at FSSIZE, from the boot device config.
+uint virtio_disk_merge_limit(void);
 
 // Try to publish req (already QUEUED, op READ, blockno set) as one 3-descriptor
 // chain (header/data/status). On success sets state = INFLIGHT, req->head and
@@ -708,6 +710,7 @@ int io_accept_selftest(void);
 
 #ifdef IO_MERGE_SCHED_SELFTEST
 // PTO-40 x PTO-41: READ gộp thật đi qua aio_read_submit + queue (Lợi).
+uint ioq_test_merge_limit_locked(void);
 int io_merge_sched_selftest(void);
 #endif
 

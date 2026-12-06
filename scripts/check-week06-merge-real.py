@@ -3,7 +3,7 @@
 
 Khác check-week06-hoang.py (nhóm child dựng sẵn, gọi thẳng driver): ở đây
 request đi qua aio_read_submit(), queue PTO-40 tự gộp append/prepend, policy
-chọn command và dispatcher gọi backend PTO-41. Mỗi boot (1 và 4 vCPU) chạy 7 ca
+chọn command và dispatcher gọi backend PTO-41. Mỗi boot (1 và 4 vCPU) chạy 8 ca
 trên bản sao fs.img có fixture 32 block cuối, cắt 4 block cuối (capacity 1996):
 
   fcfs-2block        mốc đầu: 1 command 2 child, 1 avail + 1 used entry
@@ -12,6 +12,7 @@ trên bản sao fs.img có fixture 32 block cuối, cắt 4 block cuối (capaci
   scan-2block        SCAN trên command (vị trí UP = start, head sau = end)
   deadline-2block    DEADLINE: POSITION theo start; lệnh gộp EAGAIN rồi phát sau
   cap-guard          không gộp qua capacity: 1994-1995 DONE, 1996 EIO
+  cap-guard-reverse biên capacity khi block ngoài biên đến trước
   device-error-fanout bỏ biên có chủ ý: lệnh 1995-1996 lỗi thiết bị -> 2 child EIO
 
 Expected (thứ tự DISPATCH, nhóm command, checksum FNV-1a từng child, EIO) tính
@@ -33,7 +34,7 @@ FIX = FSSIZE - 32
 CAP = FSSIZE - 4
 B1, B2 = FIX + 0, FIX + 6
 LEAK = (r"\b(?:virtio_disk_try_submit_merged_read|\w*merge_selftest|\w*merge_test_\w+|"
-        r"io_merge_sched_selftest|ioq_merge_selftest|io_queue_set_submit_merged_for_test)\b")
+        r"io_merge_sched_selftest|ioq_merge_selftest|ioq_test_merge_limit_locked|io_queue_set_submit_merged_for_test)\b")
 
 # (tên, policy, nhóm submit, command trong queue [(start, n)], thứ tự DISPATCH [(blk, n)], block EIO)
 CASES = [
@@ -50,6 +51,8 @@ CASES = [
      [(B1, 1), (B2, 1), (FIX + 2, 1), (FIX + 24, 2)], set()),
     ("cap-guard", 0, [FSSIZE - 6, FSSIZE - 5, FSSIZE - 4], [(FSSIZE - 6, 2), (FSSIZE - 4, 1)],
      [(B1, 1), (B2, 1), (FSSIZE - 6, 2), (FSSIZE - 4, 1)], {FSSIZE - 4}),
+    ("cap-guard-reverse", 0, [CAP, CAP - 1], [(CAP, 1), (CAP - 1, 1)],
+     [(B1, 1), (B2, 1), (CAP, 1), (CAP - 1, 1)], {CAP}),
     ("device-error-fanout", 0, [FSSIZE - 5, FSSIZE - 4], [(FSSIZE - 5, 2)],
      [(B1, 1), (B2, 1), (FSSIZE - 5, 2)], {FSSIZE - 5, FSSIZE - 4}),
 ]
@@ -87,6 +90,9 @@ def verify(serial):
     tail = [g for g in got if " drain " in g or g == "IO-MSCHED: PASS" or "FAIL" in g]
     body = [g for g in got if g not in tail]
     errors = []
+    capacity_line = f"IO-CAPACITY: block_limit={CAP} last_valid={CAP - 1} first_outside={CAP}"
+    if capacity_line not in serial.splitlines():
+        errors.append("missing virtio-derived capacity")
     for i in range(max(len(exp), len(body))):
         e = exp[i] if i < len(exp) else "<hết>"
         g = body[i] if i < len(body) else "<hết>"
@@ -133,7 +139,7 @@ def main():
             errs = verify(serial)
             ev["errors"] += [f"cpu{cpus}: {e}" for e in errs]
             print(f"PTO-40xPTO-41 sched-merge {cpus} vCPU: {'FAIL' if errs else 'PASS'} "
-                  f"(7 ca, {sum(2 + len(c[2]) for c in CASES)} child)", flush=True)
+                  f"({len(CASES)} ca, {sum(2 + len(c[2]) for c in CASES)} child)", flush=True)
             for e in errs[:5]:
                 print("   ", e)
     finally:

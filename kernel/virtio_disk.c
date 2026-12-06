@@ -93,9 +93,36 @@ static struct disk {
   // one-for-one with descriptors, for convenience.
   struct virtio_blk_req ops[NUM];
 
+  uint merge_limit_blocks; // device capacity clamped to FSSIZE at boot
   struct spinlock vdisk_lock;
 
 } disk;
+
+// Virtio-MMIO v2 exposes le64 capacity (512-byte sectors) as two aligned
+// 32-bit reads. Retry if the device changed its configuration mid-read.
+static uint
+read_merge_limit(void)
+{
+  uint32 gen, low, high;
+  do {
+    gen = *R(VIRTIO_MMIO_CONFIG_GENERATION);
+    io_fence();
+    low = *R(VIRTIO_MMIO_CONFIG);
+    high = *R(VIRTIO_MMIO_CONFIG + sizeof(uint32));
+    io_fence();
+  } while (gen != *R(VIRTIO_MMIO_CONFIG_GENERATION));
+
+  uint64 sectors = ((uint64)high << 32) | low;
+  uint64 blocks = sectors / IO_SECTORS_PER_BLOCK;
+  return blocks < FSSIZE ? blocks : FSSIZE;
+}
+
+// Boot-time capacity limit for the fixed root image (no live resize support).
+uint
+virtio_disk_merge_limit(void)
+{
+  return disk.merge_limit_blocks;
+}
 
 void
 virtio_disk_init(void)
@@ -187,6 +214,8 @@ virtio_disk_init(void)
   // tell device we're completely ready.
   status |= VIRTIO_CONFIG_S_DRIVER_OK;
   *R(VIRTIO_MMIO_STATUS) = status;
+
+  disk.merge_limit_blocks = read_merge_limit();
 
   // plic.c and trap.c arrange for interrupts from VIRTIO0_IRQ.
 }

@@ -187,7 +187,7 @@ io_queue_init(void)
   for (int i = 0; i < IO_NREQ; i++)
     q.cmd_of[i] = IO_NIL;
   q.merge_max = IOQ_MERGE_BLOCKS; // production: 1 = tắt
-  q.merge_cap = FSSIZE;
+  q.merge_cap = virtio_disk_merge_limit();
   q.policy = IO_POLICY_FCFS; // D13/D19: production luôn FCFS
   q.logical_head = 0;
   q.direction = IO_DIR_UP;
@@ -286,7 +286,9 @@ merge_target_locked(struct io_request *req, int *prepend)
     return IO_NIL;
   for (int ci = q.head; ci != IO_NIL; ci = q.cmds[ci].next) {
     struct ioq_cmd *c = &q.cmds[ci];
-    if ((int)c->nblocks >= q.merge_max)
+    // An out-of-range singleton can still be queued for the single READ path.
+    // A later in-range prepend must not absorb it into a merged command.
+    if ((int)c->nblocks >= q.merge_max || cmd_end(c) >= q.merge_cap)
       continue;
     if (c->start + c->nblocks == req->blockno) {
       *prepend = 0;
@@ -731,6 +733,16 @@ io_queue_set_merge_locked(int max_blocks, uint cap_blocks)
   q.merge_cap = cap_blocks;
   return 0;
 }
+
+#ifdef IO_MERGE_SCHED_SELFTEST
+uint
+ioq_test_merge_limit_locked(void)
+{
+  if (!holding(virtio_disk_io_lock()))
+    panic("merge limit lock");
+  return q.merge_cap;
+}
+#endif
 
 int
 io_queue_ncmd_locked(void)
