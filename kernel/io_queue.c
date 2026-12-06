@@ -733,6 +733,16 @@ io_queue_set_merge_locked(int max_blocks, uint cap_blocks)
   return 0;
 }
 
+#ifdef IO_MERGE_SCHED_SELFTEST
+uint
+ioq_test_merge_limit_locked(void)
+{
+  if (!holding(virtio_disk_io_lock()))
+    panic("merge limit lock");
+  return q.merge_cap;
+}
+#endif
+
 int
 io_queue_ncmd_locked(void)
 {

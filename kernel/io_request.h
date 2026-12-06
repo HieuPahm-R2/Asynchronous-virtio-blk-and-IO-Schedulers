@@ -710,6 +710,7 @@ int io_accept_selftest(void);
 
 #ifdef IO_MERGE_SCHED_SELFTEST
 // PTO-40 x PTO-41: READ gộp thật đi qua aio_read_submit + queue (Lợi).
+uint ioq_test_merge_limit_locked(void);
 int io_merge_sched_selftest(void);
 #endif
 
