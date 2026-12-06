@@ -286,7 +286,9 @@ merge_target_locked(struct io_request *req, int *prepend)
     return IO_NIL;
   for (int ci = q.head; ci != IO_NIL; ci = q.cmds[ci].next) {
     struct ioq_cmd *c = &q.cmds[ci];
-    if ((int)c->nblocks >= q.merge_max)
+    // An out-of-range singleton can still be queued for the single READ path.
+    // A later in-range prepend must not absorb it into a merged command.
+    if ((int)c->nblocks >= q.merge_max || cmd_end(c) >= q.merge_cap)
       continue;
     if (c->start + c->nblocks == req->blockno) {
       *prepend = 0;

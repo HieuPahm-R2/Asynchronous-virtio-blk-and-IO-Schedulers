@@ -52,6 +52,8 @@ static struct msched_case cases[] = {
     { FIXTURE + 24, FIXTURE + 25, FIXTURE + 2 }, 2, 1 },
   // Biên capacity: 1995 và 1996 KHÔNG được gộp (1996 ngoài thiết bị).
   { "cap-guard", IO_POLICY_FCFS, 4, 0, 3, { FSSIZE - 6, FSSIZE - 5, FSSIZE - 4 }, 2, 1 },
+  // A queued out-of-range singleton must also refuse a valid prepend.
+  { "cap-guard-reverse", IO_POLICY_FCFS, 4, 0, 2, { CAPACITY, CAPACITY - 1 }, 2, 0 },
   // Cố ý bỏ biên (cap = FSSIZE): lệnh gộp vượt capacity -> QEMU trả lỗi cho cả
   // lệnh -> fan-out ERROR cho cả hai child (kể cả block 1995 vốn đọc được).
   { "device-error-fanout", IO_POLICY_FCFS, 2, FSSIZE, 2, { FSSIZE - 5, FSSIZE - 4 }, 1, 1 },
