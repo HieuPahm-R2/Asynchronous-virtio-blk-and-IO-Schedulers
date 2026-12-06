@@ -553,7 +553,6 @@ cmd_oldest_locked(struct ioq_cmd *c)
     if (child_req(c, i)->enqueue_seq == c->min_seq)
       return child_req(c, i);
   panic("io_queue: no oldest child");
-  return 0;
 }
 
 // Gửi xuống driver càng nhiều càng tốt theo policy.
