@@ -125,6 +125,11 @@ run_case(struct msched_case *c)
   struct ioq_cmd_view v;
   int n0, n1;
 
+  // Sonar c:S836: khởi tạo handle trước khi truyền theo giá trị (submit() ghi đè khi thành công).
+  memset(&hb1, 0, sizeof(hb1));
+  memset(&hb2, 0, sizeof(hb2));
+  memset(hg, 0, sizeof(hg));
+
   expect(io_set_policy(c->policy) == 0, "set policy");
   acquire(lk);
   expect(io_queue_set_merge_locked(c->max_blocks, c->cap) == 0, "set merge");
