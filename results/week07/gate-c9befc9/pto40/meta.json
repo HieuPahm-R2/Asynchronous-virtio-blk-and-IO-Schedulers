@@ -1,0 +1,109 @@
+{
+  "card": "PTO-40",
+  "started_at": "2026-12-06T20:42:23.601100+07:00",
+  "machine": "haree",
+  "host": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "head": "c9befc9dcc674f00fa2c57d756e5ca031c782806",
+  "branch": "week6/loi-pto40-queue",
+  "dirty": "?? results/week03/scan-oracle/haree-20261129-133657/\n?? results/week04/hoang/\n?? results/week04/oracle-hieu/haree-20261129-133806/\n?? results/week04/policy-mock/haree-20261129-133422/\n?? results/week06/loi-pto40/haree-20261129-193530/\n?? results/week06/loi-pto40/haree-20261129-203153/\n?? results/week06/loi-pto40/haree-20261129-213423/\n?? results/week06/loi-pto40/haree-20261206-152417/",
+  "versions": {
+    "riscv64-linux-gnu-gcc": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "qemu-system-riscv64": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)"
+  },
+  "runs": [
+    {
+      "mode": "merge-mock",
+      "cpus": 1,
+      "status": "PASS",
+      "merge_errors": [],
+      "regression_errors": [],
+      "log": "merge-cpus1.log"
+    },
+    {
+      "mode": "merge-mock",
+      "cpus": 4,
+      "status": "PASS",
+      "merge_errors": [],
+      "regression_errors": [],
+      "log": "merge-cpus4.log"
+    }
+  ],
+  "mutants": [
+    {
+      "name": "mg-m1-no-rekey",
+      "caught": true,
+      "first_errors": [
+        "thiếu 'IOQMERGE DONE fail=0' (kernel FAIL, panic hoặc chưa chạy)",
+        "mg-cancel-end: CHK cmd-invariants không PASS",
+        "mg-cancel-end: command[0] expected 'Q k=0 start=71 n=2 mseq=2 mt=1000 ch=1,2' got 'Q k=0 start=71 n=2 mseq=1 mt=1000 ch=1,2'"
+      ],
+      "log": "mg-m1-no-rekey-cpus1.log"
+    },
+    {
+      "name": "mg-m2-split-drop",
+      "caught": true,
+      "first_errors": [
+        "thiếu 'IOQMERGE DONE fail=0' (kernel FAIL, panic hoặc chưa chạy)",
+        "mg-cancel-mid: CHK cmd-invariants không PASS",
+        "mg-cancel-mid: CHK drain-each-once không PASS"
+      ],
+      "log": "mg-m2-split-drop-cpus1.log"
+    },
+    {
+      "name": "mg-m3-ignore-cap",
+      "caught": true,
+      "first_errors": [
+        "mg-cap: command[0] expected 'Q k=0 start=1994 n=2 mseq=1 mt=1000 ch=0,1' got 'Q k=0 start=1994 n=3 mseq=1 mt=1000 ch=0,1,2'",
+        "mg-cap: submit[0] expected 'SUB k=0 n=2 ch=0,1' got 'SUB k=0 n=3 ch=0,1,2'",
+        "mg-cap: trace[0] expected 'EV D pol=0 rsn=0 seq=1 blk=1994 n=2 fb=0 hb=0 ha=0 db=1 da=1 bat=0 ep=0' got 'EV D pol=0 rsn=0 seq=1 blk=1994 n=3 fb=0 hb=0 ha=0 db=1 da=1 bat=0 ep=0'"
+      ],
+      "log": "mg-m3-ignore-cap-cpus1.log"
+    },
+    {
+      "name": "mg-m4-fallback-lowest",
+      "caught": true,
+      "first_errors": [
+        "mg-fallback-mid: command[0] expected 'Q k=0 start=110 n=1 mseq=2 mt=1000 ch=1' got 'Q k=0 start=111 n=2 mseq=1 mt=1000 ch=0,2'",
+        "mg-fallback-mid: submit[0] expected 'SUB k=0 n=1 ch=0' got 'SUB k=0 n=1 ch=1'",
+        "mg-fallback-mid: trace[0] expected 'EV D pol=0 rsn=0 seq=1 blk=111 n=1 fb=1 hb=0 ha=0 db=1 da=1 bat=0 ep=0' got 'EV D pol=0 rsn=0 seq=2 blk=110 n=1 fb=1 hb=0 ha=0 db=1 da=1 bat=0 ep=0'"
+      ],
+      "log": "mg-m4-fallback-lowest-cpus1.log"
+    },
+    {
+      "name": "mg-m5-scan-head-start",
+      "caught": true,
+      "first_errors": [
+        "mg-scan-up: trace[0] expected 'EV D pol=1 rsn=0 seq=5 blk=39 n=3 fb=0 hb=40 ha=41 db=1 da=1 bat=0 ep=0' got 'EV D pol=1 rsn=0 seq=5 blk=39 n=3 fb=0 hb=40 ha=39 db=1 da=1 bat=0 ep=0'",
+        "mg-scan-down: trace[3] expected 'EV D pol=1 rsn=0 seq=4 blk=60 n=2 fb=0 hb=10 ha=61 db=1 da=1 bat=0 ep=0' got 'EV D pol=1 rsn=0 seq=4 blk=60 n=2 fb=0 hb=10 ha=60 db=1 da=1 bat=0 ep=0'",
+        "mg-switch: trace[1] expected 'EV S old=0 new=1 hb=0 ha=301 da=1 bat=0 ep=1' got 'EV S old=0 new=1 hb=0 ha=300 da=1 bat=0 ep=1'"
+      ],
+      "log": "mg-m5-scan-head-start-cpus1.log"
+    },
+    {
+      "name": "mg-m6-dl-age-newest",
+      "caught": true,
+      "first_errors": [
+        "thiếu 'IOQMERGE DONE fail=0' (kernel FAIL, panic hoặc chưa chạy)",
+        "mg-dl-age: CHK cmd-invariants không PASS",
+        "mg-dl-age: command[0] expected 'Q k=0 start=200 n=2 mseq=1 mt=1000 ch=0,2' got 'Q k=0 start=200 n=2 mseq=1 mt=1060 ch=0,2'"
+      ],
+      "log": "mg-m6-dl-age-newest-cpus1.log"
+    },
+    {
+      "name": "mg-m7-count-commands",
+      "caught": true,
+      "first_errors": [
+        "thiếu 'IOQMERGE DONE fail=0' (kernel FAIL, panic hoặc chưa chạy)",
+        "mg-append2: CHK commit-matches-trace không PASS",
+        "mg-append2: CHK drain-each-once không PASS"
+      ],
+      "log": "mg-m7-count-commands-cpus1.log"
+    }
+  ],
+  "production_hooks_absent": true,
+  "production_merged_backend": false,
+  "after_dirty": "?? results/week03/scan-oracle/haree-20261129-133657/\n?? results/week04/hoang/\n?? results/week04/oracle-hieu/haree-20261129-133806/\n?? results/week04/policy-mock/haree-20261129-133422/\n?? results/week06/loi-pto40/haree-20261129-193530/\n?? results/week06/loi-pto40/haree-20261129-203153/\n?? results/week06/loi-pto40/haree-20261129-213423/\n?? results/week06/loi-pto40/haree-20261206-152417/\n?? results/week07/gate-c9befc9/",
+  "finished_at": "2026-12-06T20:43:38.229873+07:00",
+  "status": "PASS",
+  "errors": []
+}
