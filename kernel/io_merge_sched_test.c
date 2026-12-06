@@ -51,7 +51,7 @@ static struct msched_case cases[] = {
   { "deadline-2block", IO_POLICY_DEADLINE, 2, CAPACITY, 3,
     { FIXTURE + 24, FIXTURE + 25, FIXTURE + 2 }, 2, 1 },
   // Biên capacity: 1995 và 1996 KHÔNG được gộp (1996 ngoài thiết bị).
-  { "cap-guard", IO_POLICY_FCFS, 4, CAPACITY, 3, { FSSIZE - 6, FSSIZE - 5, FSSIZE - 4 }, 2, 1 },
+  { "cap-guard", IO_POLICY_FCFS, 4, 0, 3, { FSSIZE - 6, FSSIZE - 5, FSSIZE - 4 }, 2, 1 },
   // Cố ý bỏ biên (cap = FSSIZE): lệnh gộp vượt capacity -> QEMU trả lỗi cho cả
   // lệnh -> fan-out ERROR cho cả hai child (kể cả block 1995 vốn đọc được).
   { "device-error-fanout", IO_POLICY_FCFS, 2, FSSIZE, 2, { FSSIZE - 5, FSSIZE - 4 }, 1, 1 },
@@ -95,7 +95,6 @@ static void
 finish(char *name, uint block, struct io_handle h)
 {
   int rc = aio_wait(h);
-  int in_device = block < CAPACITY;
 
   if (rc == 0) {
     uchar *data = aio_data(h);
@@ -110,7 +109,6 @@ finish(char *name, uint block, struct io_handle h)
     expect(rc == IO_EIO && aio_data(h) == 0, "ERROR child has no data");
     printk("IO-MSCHED: %s child block=%d result=EIO\n", name, block);
   }
-  (void)in_device;
   expect(aio_release(h) == 0, "release terminal child");
   expect(aio_poll(h) == IO_ENOENT, "stale handle after release");
 }
@@ -127,7 +125,8 @@ run_case(struct msched_case *c)
 
   expect(io_set_policy(c->policy) == 0, "set policy");
   acquire(lk);
-  expect(io_queue_set_merge_locked(c->max_blocks, c->cap) == 0, "set merge");
+  uint cap = c->cap ? c->cap : virtio_disk_merge_limit();
+  expect(io_queue_set_merge_locked(c->max_blocks, cap) == 0, "set merge");
   expect(io_queue_count_locked() == 0, "queue empty before case");
   virtio_merge_test_snapshot_locked(&ring0);
   io_queue_get_counters_locked(&q0);
@@ -183,6 +182,9 @@ run_case(struct msched_case *c)
 int
 io_merge_sched_selftest(void)
 {
+  uint cap = virtio_disk_merge_limit();
+  expect(cap == CAPACITY, "capacity from virtio config matches trimmed fixture");
+  printk("IO-CAPACITY: block_limit=%d last_valid=%d first_outside=%d\n", cap, cap - 1, cap);
   for (int i = 0; i < NCASES; i++)
     run_case(&cases[i]);
   expect(io_set_policy(IO_POLICY_FCFS) == 0, "restore FCFS");

@@ -187,7 +187,7 @@ io_queue_init(void)
   for (int i = 0; i < IO_NREQ; i++)
     q.cmd_of[i] = IO_NIL;
   q.merge_max = IOQ_MERGE_BLOCKS; // production: 1 = tắt
-  q.merge_cap = FSSIZE;
+  q.merge_cap = virtio_disk_merge_limit();
   q.policy = IO_POLICY_FCFS; // D13/D19: production luôn FCFS
   q.logical_head = 0;
   q.direction = IO_DIR_UP;
