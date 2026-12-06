@@ -1,0 +1,67 @@
+{
+  "source_commit": "a408bb7c759944407ce3d945fc75bc3af05d8481",
+  "source_tree_dirty": false,
+  "started": "2026-12-06T08:08:45.057386+07:00",
+  "host": "Linux-7.2.6-x86_64-with-glibc2.39",
+  "cpu": "x86_64",
+  "qemu": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+  "compiler": "riscv64-unknown-elf-gcc (13.2.0-11ubuntu1+12) 13.2.0",
+  "cpus": 4,
+  "requested_s": 1800,
+  "status": "PASS",
+  "build": {
+    "kernel_sha256": "1d350c5c904cd1af8700f5dbed90e68948150c8d9eee8a625c886d6a7f7d137e",
+    "fs_sha256": "4b7ca77d5839dd335046651298831ea47f26b6b9117dedb25c1a3ac7c9e5e678"
+  },
+  "boot": {
+    "cpus": 4,
+    "duration_s": 1802.473,
+    "command": [
+      "qemu-system-riscv64",
+      "-machine",
+      "virt",
+      "-bios",
+      "none",
+      "-kernel",
+      "kernel/kernel",
+      "-m",
+      "128M",
+      "-smp",
+      "4",
+      "-nographic",
+      "-global",
+      "virtio-mmio.force-legacy=false",
+      "-drive",
+      "file=/tmp/hoang-virtio-9gpvfgd2/fs.img,if=none,format=raw,id=x0",
+      "-device",
+      "virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0"
+    ],
+    "fixture": {
+      "blocks": [
+        1968,
+        1999
+      ],
+      "block_size": 1024,
+      "verified_free": true,
+      "corrupt_first_byte": false,
+      "image_sha256": "5cc5daedc3ba0158b9627d7d45347f23a879731e0909e29490b86fe67e73174e",
+      "trim_tail_blocks": 4
+    },
+    "log": "serial.log"
+  },
+  "stress": {
+    "elapsed_wall_s": 1802.002,
+    "batches": 1053198,
+    "verified": 6319188,
+    "commands": 3159594,
+    "merged": 1053198,
+    "switches": 1053198,
+    "policy_batches": {
+      "FCFS": 351066,
+      "SCAN": 351066,
+      "DEADLINE": 351066
+    },
+    "heartbeat_count": 60
+  },
+  "finished": "2026-12-06T08:38:48.925479+07:00"
+}
