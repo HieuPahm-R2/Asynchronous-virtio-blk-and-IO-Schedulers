@@ -33,6 +33,7 @@ OBJS = \
   $K/io_request_test.o \
   $K/io_merge_test.o \
   $K/io_accept_test.o \
+  $K/io_merge_sched_test.o \
   $K/io_queue.o \
   $K/io_queue_test.o \
   $K/io_queue_merge_test.o \
@@ -105,6 +106,8 @@ ifdef IO_ACCEPT_SELFTEST
 # W6-I02: integrated accept build = queue-side merge planner + driver backend +
 # lifecycle/merge acceptance suite. Never part of a production build.
 CFLAGS += -DIO_ACCEPT_SELFTEST -DIO_MERGE_SELFTEST -DIO_MERGE_READ
+else ifdef IO_MERGE_SCHED_SELFTEST
+CFLAGS += -DIO_MERGE_SCHED_SELFTEST -DIO_MERGE_SELFTEST -DIO_MERGE_READ
 else ifdef IO_MERGE_SELFTEST
 CFLAGS += -DIO_MERGE_SELFTEST -DIO_MERGE_READ
 else ifdef IO_MERGE_READ

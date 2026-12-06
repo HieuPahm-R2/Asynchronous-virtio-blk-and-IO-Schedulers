@@ -706,6 +706,11 @@ void ioq_test_kick_dispatch(void);
 int io_accept_selftest(void);
 #endif
 
+#ifdef IO_MERGE_SCHED_SELFTEST
+// PTO-40 x PTO-41: READ gộp thật đi qua aio_read_submit + queue (Lợi).
+int io_merge_sched_selftest(void);
+#endif
+
 // ---------------------------------------------------------------------------
 // TEST-ONLY hooks for `make test-io` (W2-I02). Compiled only with
 // -DIO_SELFTEST; never present in a production kernel. They let the kernel
