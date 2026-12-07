@@ -1,0 +1,488 @@
+{
+  "card": "W7-I01 (Hiếu) — benchmark protocol + pilot",
+  "started_at": "2026-12-07T21:31:50.360039+07:00",
+  "host": "Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "head": "d143850fc53aa43f354d038cc89acb0ef20e72ce",
+  "branch": "week7/hieu-oracle-benchmark",
+  "dirty": "",
+  "protocol": {
+    "points": [
+      {
+        "name": "p0-m0-w0",
+        "policy": 0,
+        "merge": 0,
+        "workload": 0
+      },
+      {
+        "name": "p0-m1-w0",
+        "policy": 0,
+        "merge": 1,
+        "workload": 0
+      },
+      {
+        "name": "p0-m0-w1",
+        "policy": 0,
+        "merge": 0,
+        "workload": 1
+      },
+      {
+        "name": "p0-m1-w1",
+        "policy": 0,
+        "merge": 1,
+        "workload": 1
+      }
+    ],
+    "fixture": {
+      "first_block": 1968,
+      "last_block": 1999,
+      "block_size": 1024,
+      "pattern": "byte = block*17 + i*31 + (i>>8)*7 mod 256",
+      "fnv1a": "2166136261 / 16777619"
+    },
+    "readers": 4,
+    "outstanding_per_reader": 4,
+    "reads_per_worker": 1024,
+    "reps": 5,
+    "warmup": 1,
+    "kernel_reps": 1,
+    "kernel_warmup": 0,
+    "boots_per_point": 6,
+    "seed": "0x26128007",
+    "cpus": 4,
+    "timer": {
+      "source": "rdtime",
+      "hz": 10000000,
+      "unit": "cycle"
+    },
+    "csv_schema": [
+      "sha",
+      "host",
+      "cpus",
+      "policy",
+      "merge_cap",
+      "workload",
+      "seed",
+      "readers",
+      "outstanding",
+      "cache_mode",
+      "seconds",
+      "bytes_done",
+      "children",
+      "commands",
+      "errors",
+      "run",
+      "warmup",
+      "point",
+      "mib_per_s",
+      "command_reduction",
+      "merged_commands",
+      "merged_blocks",
+      "single_commands",
+      "max_inflight",
+      "eagain",
+      "merge_eagain",
+      "data_sum_ok",
+      "blocks_hash_ok",
+      "reps_done"
+    ],
+    "command_reduction": "1 - commands/children",
+    "mib_per_s": "bytes_done / seconds / 2^20"
+  },
+  "toolchain": {
+    "toolprefix": "riscv64-linux-gnu-",
+    "cc": "riscv64-linux-gnu-gcc",
+    "cc_path": "/usr/bin/riscv64-linux-gnu-gcc",
+    "cc_realpath": "/usr/bin/riscv64-linux-gnu-gcc-13",
+    "nm": "riscv64-linux-gnu-nm",
+    "nm_path": "/usr/bin/riscv64-linux-gnu-nm",
+    "nm_realpath": "/usr/bin/riscv64-linux-gnu-nm",
+    "objdump": "riscv64-linux-gnu-objdump",
+    "objdump_path": "/usr/bin/riscv64-linux-gnu-objdump",
+    "ld": "riscv64-linux-gnu-ld",
+    "ld_path": "/usr/bin/riscv64-linux-gnu-ld.bfd"
+  },
+  "versions": {
+    "qemu-system-riscv64": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+    "riscv64-linux-gnu-gcc": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "riscv64-linux-gnu-nm": "GNU nm (GNU Binutils for Ubuntu) 2.42",
+    "riscv64-linux-gnu-objdump": "GNU objdump (GNU Binutils for Ubuntu) 2.42",
+    "make": "GNU Make 4.3"
+  },
+  "source_sha256": {
+    "Makefile": "51765e9120d16750ebc64757a6fbb2534d399d28aadbb6600963776baac36ca0",
+    "kernel/bio.c": "5a0dcfd6266635ba55eaa32611d9e274e3f752402ec0964661bef7a954bd8108",
+    "kernel/buf.h": "00b344a48220ddeaff96b60730ace733c811ea9b33ee1ead76790716c3847614",
+    "kernel/console.c": "d3088059d9591e367b7b15706590e472fe38cc505b22d7d8cf03b8da5de5d699",
+    "kernel/defs.h": "f71e2475e5fb3616f3bd857ebf7d77ad6425f4be9b995984843347f4dc0dd726",
+    "kernel/elf.h": "f51c9ad3bed12d4047e5b6aa62086685ad1fa8c1ac0709076f6390eda6306ac5",
+    "kernel/exec.c": "b93ef7e97e7c701474ae5d9d7a5f0399e7fcf430c47c9bca15d49f4102ebaad2",
+    "kernel/fcntl.h": "c8c2a7fa8a9c432be55dcd4bd6db9429c88c3a95cec6f79a576968b36048e166",
+    "kernel/file.c": "b31fe01b67f97c8e00c36150cf16ec0ea7d27d2f324b6066d0f62eeddff4a4ac",
+    "kernel/file.h": "8b1d433b0deca07fab07bb9eb4e750d0b7c869b33f3b448447dbfca5f2814826",
+    "kernel/fs.c": "eb2cab16ab4eac8059e022e5c009c14d12fc35b720dd63e147270a1dbc50eed6",
+    "kernel/fs.h": "08118f92377d555b5352579518c26ad5093188c6f88257be70d1f122691545a3",
+    "kernel/io_accept_test.c": "ea9dc2b447516ee1105e677ac1bbb1999a9ed822952ba27a57cc160c4e984770",
+    "kernel/io_bench_test.c": "e130e1970712480ece03de511f144750f7cff169b9f947420e5d14df5565dc70",
+    "kernel/io_bench_test.h": "ba53b3fa8f8b5b7d7adcbdbe28debc3d47a9ec2ebc33c24b385f090bc28f0c3f",
+    "kernel/io_hw_test.c": "3b6d6f8d2c7060994e7cfc37dd844eaa83cc4c74a0f3b0a6d29a39136df91ce5",
+    "kernel/io_merge_sched_test.c": "87580b249ac074d0e89dfc627fe2a0559a092bdb7e9700977654ebb578b986f4",
+    "kernel/io_merge_test.c": "546b48ee76fa27bbb9a1d702e600894a37e2f6ef9b5ba6eea4b2bbf958879a76",
+    "kernel/io_policy_hw_test.c": "de4557caf14b348f976aa31ec8e03db4f1e10b3d809a28f39fbbae119c0dea7f",
+    "kernel/io_queue.c": "c2677c353a554e86f0fb6c0e917080f0088458b4f361f16ce0cd9f255b1c302a",
+    "kernel/io_queue_merge_test.c": "8c70eb2871f1765b4813e8c0493c3e6d1558d138a0ddb3b4c07a92c23a511d04",
+    "kernel/io_queue_test.c": "56e3a5563b8bd452765d06236a8f1775fec9d56746630787c936baaa11eff925",
+    "kernel/io_queue_test.h": "a1c87b5bdfa187d1d0b786f40220f38aaf5436e04793855144ff76eee11b4849",
+    "kernel/io_request.c": "98ea4f101812ff6d6660fa9fecdb84d18e102ad31c8f4925e3f2566a786a94ca",
+    "kernel/io_request.h": "107d6abd302aeca43b239021e6164004813b4fe4aa375756d6c5ead0f2e01d0f",
+    "kernel/io_request_test.c": "5f18e1debc28ae1aa49f869803875b32dd9723bb296ddee295fc87605113c1b0",
+    "kernel/io_stress_test.c": "d4411c81c56e3e7585b8525f9c2ffc6686ea0fa9c97d5ada30359cbe8102c8ed",
+    "kernel/kalloc.c": "090ff45843dadbc4e674f96967a478cea37714a62fe6b723b8ac9c34fdb15983",
+    "kernel/log.c": "62c1a96498b2e345f24ddf13bc81b7bdee89f845d6d8d553f07dbb43ff498f71",
+    "kernel/main.c": "c207390cd84b42018133d2e6745d8fe058c7706d7eedb3b70659382b31a5216c",
+    "kernel/memlayout.h": "6d7a9c4f352f0649ce8367f629e718a0fec9703be7baf996576929ac142dc26a",
+    "kernel/param.h": "2e231d4c792da80c39668de92d56c28e9d24fd1bdc190435f7ce4025d24bbb59",
+    "kernel/pipe.c": "c38b2e8b0530d1382d9dc3a957954ab3cf6ae3bb8fd232362d0f908da96ec5bb",
+    "kernel/plic.c": "0c534dd2113284dc6a9f0731c47c36d85786ad3f65ac27cd33f077aa6f1f47e0",
+    "kernel/printk.c": "a4e6d431a3f56250b4962025290e662ddd211db56567cbba95957df0c4e3b2e3",
+    "kernel/proc.c": "109f863e6268bf234d347f44fd2f42e7d59b7c9e3d850477a81f91e841333454",
+    "kernel/proc.h": "117f9994f13255bc1422857ff8bcef858ade187881f3f1391d295df237692004",
+    "kernel/riscv.h": "f1fefb95e1f2f10979fb4e79eec44b67975f7c37dcc7754f28d26228c81d9067",
+    "kernel/sleeplock.c": "0ddda91203e2ee48285182e165879f25eaf56dc1ba34118e0d7066a34ff455bd",
+    "kernel/sleeplock.h": "70e71f5e3ac908740add92f74058f2264cb86f800b9d1ab4099ff37ce457e9e3",
+    "kernel/spinlock.c": "9f7911af4c249f5b9af5ea28c7b97b675a3e5daf3285cd84458b66e12f1c4851",
+    "kernel/spinlock.h": "82e59d9f745045042c74892b7e055bc5339f8ae438362e4b6f0ff962eae6ee36",
+    "kernel/start.c": "86529a328bcbb240772ef486152d4cf0f541baae06e4969f24824da575a34d87",
+    "kernel/stat.h": "653da9a25a16140de6733b0fa87d2988d0dee962fe75ab5f17fcb50d19e3f8be",
+    "kernel/string.c": "67a31dd59ee8326c5cd0bd6866209682de1ff6f1bcd6c4dc08641a6e2827f192",
+    "kernel/syscall.c": "908dc0874bdcd3e2c573c7e3f79cf48707c21deada0c46e524e55d11e9d65ef6",
+    "kernel/syscall.h": "364ad0722f9219c5213277bd7487a4dcff29ddcf4d227bbf4dbde1d1e4778e14",
+    "kernel/sysfile.c": "5e18c50913ebc5c007b06bec86511d93b46d0361fac75291c8456867a7fd0b29",
+    "kernel/sysproc.c": "55c1161e4fe5ba7d0094881f0b610b072d0e0e9233f01520226260a79f3ecb98",
+    "kernel/trap.c": "71d3b381acfb471863e2077f1f3cec94433a23b6d0f5a570b0f640b71ac63faf",
+    "kernel/types.h": "2b243b4826114e7b4dfcdb80dd3ce26d50e9f6c3b2acc776d2887ffc1cf19785",
+    "kernel/uart.c": "6c284f94eb8fcca9c723015f366a849a441f462b99d16e3cca5880439df6a493",
+    "kernel/virtio.h": "80d7224cdc5d79e961f5a4d4eb971d150ad40ca146c026945994f922ae13cda6",
+    "kernel/virtio_disk.c": "6d660817db32039643ec593b9d4b87834c910a3ad510de248a0d2ab39b63117b",
+    "kernel/vm.c": "7e85b5001ab9282eefd11f13cd10f9d09287f1feaa603be7fd984de75e0e0de6",
+    "kernel/vm.h": "ebd5dfc1a2d28cb16a15dea12ac9467bded6ca4bf652f44b580e4c5bef3fb1a3",
+    "mk/project.mk": "4cd291475af55cc91015ac412099a001fc564077aec380a0d06a473ca9c76bc8",
+    "scripts/check-week07-hieu.py": "78dda7bc48ceec72f593e31e0839f736cd8e9825e0ad510b2d7d9ef726382ae0",
+    "user/cat.c": "44b0acf6d999a9addc466faa090c8349962a7a51528c8af2e7afae4bf2437df0",
+    "user/dorphan.c": "22b733e653f7e845770266f4c79f0c4be3803aa760b8bbc1d34b841f19288ce5",
+    "user/echo.c": "b51803acf48c2c3e87bebf637c941c4a63d21313f0c6d103cd76753eb72b2145",
+    "user/forktest.c": "2db82f25cd4f248c31744a88b5cd8d332128c7c0e689d6899077dff1f2c08b35",
+    "user/forphan.c": "500755a5f770f8f7385b867119b43fd6f468fb8130a40050258d0b24f08c7eed",
+    "user/grep.c": "691a256810d8cd1ac7033750fae8369aac58a9412461c2c03e19ebcb54f5e787",
+    "user/grind.c": "a40116e15183bf2738980800289db9b93a509d62403e256613212b8126558355",
+    "user/init.c": "8de3b2e78db7024efc6e16a405f2861ea63dfcbd1c05633305430a58e2bbbfa8",
+    "user/kill.c": "bed1eb7a8446eb3295f47d07e1c5bf7eeee0473de8ca9a213fe6eb73bf7d3c49",
+    "user/ln.c": "5d797233c2ae45ce210f2d5e7954084fe84c882b7645fba52bb55c6428d768cc",
+    "user/logstress.c": "86adae4bd36a98232d96b3febf7050b1b60153bf377e1a4e4428fe793fc24a21",
+    "user/ls.c": "fde93accc14669a7e69ffbd1ed695608fd7d9b307e1e4662734cc8246454e5d6",
+    "user/mkdir.c": "86c0730a6ae8088a9fa19b0efebf8c59eea9cff20da5a2d4bb3d89f3c1c8c836",
+    "user/printf.c": "8c98780668f6418103de788fa8f2c2d16ed419de95a4484e20fe9531194ccbca",
+    "user/rm.c": "fa81e84bc38dffa25cf4387dcf52781b41822fd65077ab6eb3296fefb14fe551",
+    "user/sh.c": "9f0ea2e437df99f3eecc0adfbf0dd0854f9cb80a8e7a0f636fa73da5b01fc5e3",
+    "user/stressfs.c": "7a88dd1e545ac0207b013430d095e2c45aa692275590d0d997631fa0605f27a1",
+    "user/sync.c": "a3c4a87c18c1da9262524de13c4a7011d0a9d9c456c01098a4c204d4ff3d9734",
+    "user/ulib.c": "0bb30cebbd735f730e335e807742e0d20ddf5779d534714f558a606aac2d7a4b",
+    "user/umalloc.c": "510c0c97dc26156ef758aac9823d2c66f3bfa59b8389d4164c22f16ff968b4c5",
+    "user/user.h": "7bdb892e879d1ef3affc682e3ae9a6c13e965c87b35fb838a413cfa3a48f25d4",
+    "user/usertests.c": "e85e32e55e4fe8a19ebfb307e25d07dff0db264c532392a433871c68a6e6fd3d",
+    "user/wc.c": "89bdbe572fda16deee86b94365754db4e9834f50c7067a8aedac1b5a89edd769",
+    "user/zombie.c": "eae866f906bd4061737c2704e2e50d82cabc9ef7c0aec86fee3472354e752e4a"
+  },
+  "builds": {
+    "probe": {
+      "kernel_sha256": "4f53ab325e05414008b004fe9685e2a7823bfb0562001d7f3f1c767ad4c001af",
+      "fs_sha256": "0c0bbc57278f56d8e1c8f638320c9bd6ff879b119b9b1beb92ecfe8cb8a56f1b"
+    },
+    "p0-m0-w0": {
+      "kernel_sha256": "dbb092efa7b9277e29e620ecc1260ff01c7004cbbc0c4b7e36cf1c07ef12baec",
+      "fs_sha256": "1e7a623d4acf415ded3a5b4016c45aeccf93ab2fdd149bdbbef44b889de8c380"
+    },
+    "p0-m1-w0": {
+      "kernel_sha256": "83f091482d90ba4e2b3b642904e49d2f614bcbf2f01d5b0d8c325b9bef480654",
+      "fs_sha256": "1e7a623d4acf415ded3a5b4016c45aeccf93ab2fdd149bdbbef44b889de8c380"
+    },
+    "p0-m0-w1": {
+      "kernel_sha256": "de0af33984d23636715bcffff188c3eaed14435c592f20edb485b914a35d8bf3",
+      "fs_sha256": "1e7a623d4acf415ded3a5b4016c45aeccf93ab2fdd149bdbbef44b889de8c380"
+    },
+    "p0-m1-w1": {
+      "kernel_sha256": "7cace1e6a1cd0077ed0c9fc501304b111934693f36388ce034cb5431713d953f",
+      "fs_sha256": "1e7a623d4acf415ded3a5b4016c45aeccf93ab2fdd149bdbbef44b889de8c380"
+    },
+    "production": {
+      "kernel_sha256": "8638d2a55b95be6a8e7f5779576d5a5cc977f2570a290c7987f2814748a1adf7",
+      "fs_sha256": "8cb0736cf9751be22ba6967342b85bb4e862a507557b30f069a7a06282948c65"
+    }
+  },
+  "points": [
+    {
+      "point": "p0-m0-w0",
+      "policy": 0,
+      "merge": 0,
+      "workload": 0,
+      "status": "PASS",
+      "errors": [],
+      "log": [
+        "pilot-p0-m0-w0-boot0-cpus4.log",
+        "pilot-p0-m0-w0-boot1-cpus4.log",
+        "pilot-p0-m0-w0-boot2-cpus4.log",
+        "pilot-p0-m0-w0-boot3-cpus4.log",
+        "pilot-p0-m0-w0-boot4-cpus4.log",
+        "pilot-p0-m0-w0-boot5-cpus4.log"
+      ],
+      "boots": 6,
+      "reps": 5,
+      "seconds": {
+        "mean": 1.43580834,
+        "std": 0.02801324486806201
+      },
+      "mib_per_s": {
+        "mean": 2.7867242019727883,
+        "std": 0.05363368877198419
+      },
+      "command_reduction": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "commands": {
+        "mean": 4096.0
+      },
+      "merged_commands": 0.0,
+      "merged_blocks": 0.0,
+      "max_inflight": 2,
+      "eagain": 2897.6
+    },
+    {
+      "point": "p0-m1-w0",
+      "policy": 0,
+      "merge": 1,
+      "workload": 0,
+      "status": "PASS",
+      "errors": [],
+      "log": [
+        "pilot-p0-m1-w0-boot0-cpus4.log",
+        "pilot-p0-m1-w0-boot1-cpus4.log",
+        "pilot-p0-m1-w0-boot2-cpus4.log",
+        "pilot-p0-m1-w0-boot3-cpus4.log",
+        "pilot-p0-m1-w0-boot4-cpus4.log",
+        "pilot-p0-m1-w0-boot5-cpus4.log"
+      ],
+      "boots": 6,
+      "reps": 5,
+      "seconds": {
+        "mean": 1.36204554,
+        "std": 0.022960509792532915
+      },
+      "mib_per_s": {
+        "mean": 2.937429849953921,
+        "std": 0.04971838954359714
+      },
+      "command_reduction": {
+        "mean": 0.09521484375,
+        "std": 0.009594757623597941
+      },
+      "commands": {
+        "mean": 3706.0
+      },
+      "merged_commands": 304.4,
+      "merged_blocks": 694.4,
+      "max_inflight": 8,
+      "eagain": 2515.4
+    },
+    {
+      "point": "p0-m0-w1",
+      "policy": 0,
+      "merge": 0,
+      "workload": 1,
+      "status": "PASS",
+      "errors": [],
+      "log": [
+        "pilot-p0-m0-w1-boot0-cpus4.log",
+        "pilot-p0-m0-w1-boot1-cpus4.log",
+        "pilot-p0-m0-w1-boot2-cpus4.log",
+        "pilot-p0-m0-w1-boot3-cpus4.log",
+        "pilot-p0-m0-w1-boot4-cpus4.log",
+        "pilot-p0-m0-w1-boot5-cpus4.log"
+      ],
+      "boots": 6,
+      "reps": 5,
+      "seconds": {
+        "mean": 1.42608186,
+        "std": 0.028393628898627905
+      },
+      "mib_per_s": {
+        "mean": 2.805772922674776,
+        "std": 0.05556420279657877
+      },
+      "command_reduction": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "commands": {
+        "mean": 4096.0
+      },
+      "merged_commands": 0.0,
+      "merged_blocks": 0.0,
+      "max_inflight": 2,
+      "eagain": 2978.8
+    },
+    {
+      "point": "p0-m1-w1",
+      "policy": 0,
+      "merge": 1,
+      "workload": 1,
+      "status": "PASS",
+      "errors": [],
+      "log": [
+        "pilot-p0-m1-w1-boot0-cpus4.log",
+        "pilot-p0-m1-w1-boot1-cpus4.log",
+        "pilot-p0-m1-w1-boot2-cpus4.log",
+        "pilot-p0-m1-w1-boot3-cpus4.log",
+        "pilot-p0-m1-w1-boot4-cpus4.log",
+        "pilot-p0-m1-w1-boot5-cpus4.log"
+      ],
+      "boots": 6,
+      "reps": 5,
+      "seconds": {
+        "mean": 1.4449754399999999,
+        "std": 0.019462430745875527
+      },
+      "mib_per_s": {
+        "mean": 2.7686116550386872,
+        "std": 0.03698665416998465
+      },
+      "command_reduction": {
+        "mean": 0.0287109375,
+        "std": 0.0022548339626989877
+      },
+      "commands": {
+        "mean": 3978.4
+      },
+      "merged_commands": 109.6,
+      "merged_blocks": 227.2,
+      "max_inflight": 6,
+      "eagain": 2583.4
+    }
+  ],
+  "probe": {
+    "status": "PASS",
+    "errors": [],
+    "detail": {
+      "scan_events": [
+        [
+          "D",
+          1200,
+          1,
+          0
+        ],
+        [
+          "D",
+          1400,
+          2,
+          0
+        ],
+        [
+          "B",
+          1999,
+          1,
+          -1,
+          1401,
+          1
+        ],
+        [
+          "D",
+          900,
+          1,
+          0
+        ]
+      ],
+      "scan_queue": [
+        3,
+        4
+      ],
+      "deadline_events": [
+        [
+          "S",
+          2,
+          0,
+          3
+        ],
+        [
+          "S",
+          0,
+          2,
+          4
+        ],
+        [
+          "D",
+          1400,
+          2,
+          1
+        ],
+        [
+          "D",
+          1500,
+          2,
+          2
+        ]
+      ],
+      "deadline_queue_views": [
+        [
+          1400,
+          2
+        ],
+        [
+          1500,
+          2
+        ]
+      ],
+      "deadline_ncmd_nq": [
+        2,
+        4
+      ]
+    },
+    "boot": {
+      "cpus": 4,
+      "duration_s": 6.11,
+      "command": [
+        "qemu-system-riscv64",
+        "-machine",
+        "virt",
+        "-bios",
+        "none",
+        "-kernel",
+        "kernel/kernel",
+        "-m",
+        "128M",
+        "-smp",
+        "4",
+        "-nographic",
+        "-global",
+        "virtio-mmio.force-legacy=false",
+        "-drive",
+        "file=/tmp/hoang-virtio-lindaexp/fs.img,if=none,format=raw,id=x0",
+        "-device",
+        "virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0"
+      ],
+      "fixture": {
+        "blocks": [
+          1968,
+          1999
+        ],
+        "block_size": 1024,
+        "verified_free": true,
+        "corrupt_first_byte": false,
+        "image_sha256": "c7c20eae778f89a6817d10c20d1677cffbcbec8acdb4452af0ce81e62d65d28c"
+      },
+      "log": "probe-cpus4.log"
+    }
+  },
+  "errors": [],
+  "production_clean": true,
+  "status": "PASS",
+  "finished_at": "2026-12-07T21:33:36.921168+07:00"
+}

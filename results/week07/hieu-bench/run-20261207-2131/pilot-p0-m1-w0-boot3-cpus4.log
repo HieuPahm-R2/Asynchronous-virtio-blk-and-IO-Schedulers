@@ -1,0 +1,17 @@
+
+xv6 kernel is booting
+
+hart 3 starting
+hart 2 starting
+hart 1 starting
+IO-BENCH: config policy=0 merge=1 workload=0 readers=4 outstanding=4 reads=1024 reps=1 warmup=0 seed=0x26128007 time_hz=10000000 fixture=1968..1999 block_size=1024
+IO-BENCH: begin rep=0 warmup=0
+IO-BENCH: worker rep=0 w=0 pid=2 submitted=1024 completed=1024 eagain=0 data_errors=0 failures=0 blocks_hash=0x942379c5 data_sum=0x6b121400
+IO-BENCH: worker rep=0 w=1 pid=3 submitted=1024 completed=1024 eagain=0 data_errors=0 failures=0 blocks_hash=0xf3f905c4 data_sum=0x59ad1400
+IO-BENCH: worker rep=0 w=2 pid=4 submitted=1024 completed=1024 eagain=0 data_errors=0 failures=0 blocks_hash=0x6ca25c7 data_sum=0x4ff51400
+IO-BENCH: worker rep=0 w=3 pid=5 submitted=1024 completed=1024 eagain=0 data_errors=0 failures=0 blocks_hash=0xe6a2f9c6 data_sum=0x7f721400
+IO-BENCH: run point=p0-m1-w0 rep=0 warmup=0 policy=0 merge=1 workload=0 readers=4 outstanding=4 seed=0x26128007 time_hz=10000000 cycles=13863973 children=4096 completed=4096 commands=3736 commands_created=3736 merged_commands=288 merged_blocks=648 single_commands=3448 errors=0 data_errors=0 eagain=2432 merge_eagain=299 merge_fallback=0 merge_append=355 merge_prepend=5 max_inflight=7 wait_ticks=10 service_ticks=27 latency_samples=4096 total_max_ticks=1 zero_total=4059 free_req=16 free_desc=8 free_bounce=2 eagain_workers=0 workload_name=seq data_sum=0x94265000 PASS
+IO-BENCH: drain q=0 i=0 d=0 x=0 free_req=16 free_desc=8 free_bounce=2 queue=0 status=PASS
+IO-BENCH: PASS failures=0
+IO-USER-TEST: PASS (rc=0)
+init: starting sh

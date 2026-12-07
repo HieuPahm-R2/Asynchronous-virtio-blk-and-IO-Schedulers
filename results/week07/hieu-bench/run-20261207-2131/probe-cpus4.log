@@ -1,0 +1,23 @@
+
+xv6 kernel is booting
+
+hart 2 starting
+hart 1 starting
+hart 3 starting
+IO-BENCH: probe=scan queue ncmd=3 queued=4
+IO-BENCH: probe=scan ev=D block=1200 n=1 reason=0 fallback=0 head_before=1000 dir_before=1
+IO-BENCH: probe=scan ev=D block=1400 n=2 reason=0 fallback=0 head_before=1200 dir_before=1
+IO-BENCH: probe=scan ev=B boundary=1999 dir_before=1 dir_after=-1 head=1401 epoch=1
+IO-BENCH: probe=scan ev=D block=900 n=1 reason=0 fallback=0 head_before=1401 dir_before=-1
+IO-BENCH: probe=scan PASS
+IO-BENCH: probe=deadline q k=0 start=1400 n=2
+IO-BENCH: probe=deadline q k=1 start=1500 n=2
+IO-BENCH: probe=deadline queue ncmd=2 queued=4 age_a_ticks=52 epoch=4
+IO-BENCH: probe=deadline ev=S old=2 new=0 epoch=3
+IO-BENCH: probe=deadline ev=S old=0 new=2 epoch=4
+IO-BENCH: probe=deadline ev=D block=1400 n=2 reason=1 fallback=0 head_before=900 dir_before=-1
+IO-BENCH: probe=deadline ev=D block=1500 n=2 reason=2 fallback=0 head_before=900 dir_before=-1
+IO-BENCH: probe=deadline PASS
+IO-BENCH: probes PASS failures=0
+IO-USER-TEST: PASS (rc=0)
+init: starting sh
