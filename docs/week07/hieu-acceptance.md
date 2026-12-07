@@ -8,7 +8,7 @@
 | SHA nền (SHA tích hợp) | `1eb9d7937195c24e92a42501ef319a1214542911` — head nhánh `week6/loi-pto40-queue` (PR #16): **queue PTO-40 + backend PTO-41 + oracle/lifecycle PTO-42 + giới hạn capacity tuần 7**; main `52c8f74` đã merge vào nhánh PR |
 | Ngày chạy | 07/12/2026 (ngày chốt lỗi/chạy lại gate theo kế hoạch tuần 7 trang 4) |
 | Kết quả | **PASS** 16/16 ca trên CPU1 và CPU4, 56 checksum child do host tự tính; **4/4 mutant EXPECTED_FAIL**; production build/boot sạch; **M8 NOT RUN** |
-| Evidence | [`results/week07/hieu-oracle/run-20261207-2114/`](../../results/week07/hieu-oracle/run-20261207-2114/summary.md) — 8 serial log + `manifest.json` + `summary.md` + `source.patch` |
+| Evidence | [`results/week07/hieu-oracle/run-20261207-2114/`](../../results/week07/hieu-oracle/run-20261207-2114/summary.md) — 7 serial log + `manifest.json` + `summary.md` + `source.patch` |
 
 > **Vì sao nghiệm thu trên nhánh PR #16 chứ không phải `main`?** Kế hoạch tuần 7 (trang 1)
 > yêu cầu “chốt một SHA có queue PTO-40, backend PTO-41 và oracle PTO-42” và chạy nghiệm

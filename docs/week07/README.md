@@ -21,11 +21,12 @@ Hồ sơ phần việc **Phạm Trung Hiếu** trong kế hoạch tuần 7
 
 - **P0 — nghiệm thu SHA tích hợp**: `results/week07/hieu-oracle/run-20261207-2114/`
   (`summary.md`, `manifest.json`, `accept-cpus1.log`, `accept-cpus4.log`,
-  `mutant-*.log`, `production-cpus3.log`, `source.patch`).
-- **P1 — benchmark pilot**: `results/week07/hieu-bench/run-20261207-*/` (serial log probe +
-  4 điểm, `manifest.json`, `summary.md`, `raw.csv`, `source.patch`);
-  raw canonical + biểu đồ: `results/bench/hieu-week07/raw.csv`,
-  `results/bench/hieu-week07/throughput-command-reduction.svg`.
+  `mutant-*.log`, `production-cpus3.log`, `source.patch`) — chạy trên SHA `1eb9d79`,
+  manifest `dirty=""`.
+- **P1 — benchmark pilot**: `results/week07/hieu-bench/run-20261207-2131/` (serial log
+  probe + 24 boot pilot, `manifest.json`, `summary.md`, `raw.csv`, `source.patch`) — chạy
+  trên commit `d143850`, manifest `dirty=""`; raw canonical + biểu đồ:
+  `results/bench/hieu-week07/raw.csv`, `results/bench/hieu-week07/throughput-command-reduction.svg`.
 
 ## Cách chạy lại
 
