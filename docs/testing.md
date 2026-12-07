@@ -93,6 +93,9 @@ Kiểm tra tài nguyên trước/sau suite:
   enqueue`; `service = complete − dispatch`. Ghi timer resolution, sample count,
   lỗi, merge ratio, max_inflight.
 - Kết quả thô + đồ thị lưu trong `results/baseline/` và `results/bench/`.
+- **Protocol tuần 7 (đã chốt)**: fixture 32 block cuối, seed `0x26128007`, 4 reader ×
+  outstanding 4, timer `rdtime` 10 MHz, 15 trường CSV, probe SCAN biên/DEADLINE age —
+  xem [`week07/benchmark-protocol.md`](week07/benchmark-protocol.md).
 
 ## 6. Stress
 

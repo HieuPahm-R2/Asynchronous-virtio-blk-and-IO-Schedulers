@@ -335,3 +335,93 @@ Tối thiểu cần giữ: `summary.md`, `manifest.json`, serial logs, `identity
 > (xem `docs/week03/lifecycle-review.md` §5.5), nên không có gì để chứng minh.
 > Không được ghi M8 là PASS. Các giới hạn khác: xem `docs/week06/hieu-pto42.md` §6.
 
+## 12. Cổng tuần 7 của Hiếu — nghiệm thu SHA tích hợp + benchmark pilot
+
+Mục tiêu: trên **laptop Ubuntu của bạn**, chạy đúng hai phần việc P0/P1 của Hiếu trong
+kế hoạch tuần 7 ([`plan/04_...pdf`](plan/04_Ke_hoach_nhom_tuan_7_30-11_den_06-12-2026.pdf)):
+(1) nghiệm thu PTO-42 đầy đủ + N1–N4 trên **SHA tích hợp** (queue PTO-40 + backend
+PTO-41 + oracle PTO-42); (2) protocol đo + pilot benchmark READ gộp.
+
+### 12.1. Lấy đúng code
+
+```bash
+cd ~/ET4290
+git fetch origin
+git checkout week7/hieu-oracle-benchmark    # base = head PR #16 (1eb9d79) + commit tuần 7
+git log --oneline -5
+git status --short                          # rỗng
+```
+
+SHA nền dùng cho evidence tuần 7 là `1eb9d79` (head nhánh PR #16). PR #16 vẫn **Open**;
+nếu PR được sửa (Reliability/Sonar, capacity/fallback) phải chạy lại §12.2 trên SHA mới.
+
+### 12.2. P0 — nghiệm thu PTO-42 trên SHA tích hợp (~5–8 phút)
+
+```bash
+make test-week07-hieu-oracle
+# = python3 scripts/check-week06-hieu.py --outdir results/week07/hieu-oracle/run-<ts>
+```
+
+Giống §11.4 nhưng ghi evidence vào `results/week07/hieu-oracle/run-<ts>/`. Kỳ vọng:
+16/16 ca PASS trên CPU1 và CPU4, 4/4 mutant `EXPECTED_FAIL`, production build/boot sạch,
+M8 ghi `NOT RUN`. Chi tiết counter child/command trên SHA tích hợp: xem
+[`week07/hieu-acceptance.md`](week07/hieu-acceptance.md) §2.
+
+### 12.3. P1 — protocol + pilot benchmark (~3–5 phút)
+
+```bash
+make test-week07-hieu-bench
+# = python3 scripts/check-week07-hieu.py --outdir results/week07/hieu-bench/run-<ts>
+```
+
+Script làm 3 việc, dùng **bản copy** `fs.img` (fixture 32 block cuối 1968–1999):
+
+1. boot probe: kiểm **SCAN ở biên** (thứ tự dispatch + event biên, không READ giả) và
+   **tuổi DEADLINE giữ qua đổi policy** (A cũ dispatch trước với `EXPIRED`, tuổi ≥ 50 tick);
+2. 4 điểm pilot FCFS × merge off/on × tuần tự/ngẫu nhiên: mỗi điểm 1 build + **6 boot
+   CPU4 độc lập** (1 boot warm-up bị loại + 5 lượt đo), 4 reader × outstanding 4,
+   1024 READ/reader/lượt; host tự tính lại block/checksum FNV-1a dữ liệu DMA, bất biến
+   command/child, MiB/s, tỉ lệ giảm lệnh;
+3. build production cuối và assert không có symbol test/bench.
+
+Output: `results/week07/hieu-bench/run-<ts>/` (serial log, `manifest.json`, `summary.md`,
+`raw.csv`) và `results/bench/hieu-week07/raw.csv` + `throughput-command-reduction.svg`.
+
+### 12.4. Đọc kết quả và kiểm độc lập (đừng chỉ tin `PASS`)
+
+```bash
+RUN=$(ls -dt results/week07/hieu-bench/run-* | head -1); echo "$RUN"
+cat "$RUN/summary.md"
+grep -E "IO-BENCH: (probe=|config|PASS|FAIL|drain)" "$RUN/probe-cpus4.log" | head -20
+grep -E "IO-BENCH: run" "$RUN"/pilot-*-boot*-cpus4.log | wc -l   # 4 điểm x 6 boot (1 warm-up)
+head -3 results/bench/hieu-week07/raw.csv                  # 15 trường tối thiểu + phụ
+```
+
+Host đã assert: `blocks_hash` và `data_sum` khớp mô hình Python; merge tắt thì
+`commands == children`; merge bật thì `children = single_commands + merged_blocks`;
+mỗi lượt `Q=I=D=X=0`, `free_req=16`, `free_desc=8`, `free_bounce=2`; không panic.
+
+### 12.5. Toàn bộ cổng tuần 7 của Hiếu (một lệnh)
+
+```bash
+make test-week07-hieu        # = oracle (~5-8') + bench (~3-5') + production restore
+```
+
+Sau khi chạy xong cây làm việc ở **production build**. Evidence nằm trong
+`results/week07/hieu-oracle/` và `results/week07/hieu-bench/`.
+
+### 12.6. Sự cố riêng của cổng tuần 7
+
+| Triệu chứng | Nguyên nhân | Xử lý |
+| --- | --- | --- |
+| `fatal: ... make ... returned non-zero` khi build probe | build bẩn do đổi `EXTRA_CFLAGS` mà không `make clean` | script luôn `make clean` mỗi build; nếu tự chạy tay thì `make clean` trước |
+| `IO-BENCH: FAIL probe deadline age` | chờ chưa đủ 50 tick (5 s) hoặc switch làm reset tuổi (bug) | xem `probe-cpus4.log`; age phải ≥ 50, epoch 4 |
+| `blocks_hash ... != oracle` | workload đổi mà host chưa cập nhật (seed/công thức) | sửa hằng số trong `scripts/check-week07-hieu.py` cùng lúc với kernel |
+| `data_sum ... != oracle` | byte DMA sai thật (không phải nhiễu đo) | **FAIL thật**: dừng, lưu serial log + SHA, báo nhóm |
+| `production chứa symbol test` | build production bị dính cờ test | script assert exit 1; chạy `make clean && make -j4` rồi kiểm `nm kernel/kernel` |
+| Pilot chạy lâu hơn 3 phút | `/mnt/e` chậm hoặc QEMU TCG tải nặng | bình thường; **đừng Ctrl-C** giữa lúc build (script tự rebuild production trong `finally`) |
+
+> Pilot chỉ là **pilot**: 20 lượt đo hợp lệ để chốt protocol và ước lượng độ phân tán.
+> Ma trận chính thức (7 cấu hình × 4 workload × 5+ lượt, thêm CPU1/queue-depth) là việc
+> tuần 8 theo kế hoạch chuyển tiếp 07–09/12. Xem [`week07/benchmark-protocol.md`](week07/benchmark-protocol.md) §10.
+

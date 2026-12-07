@@ -5,6 +5,7 @@
 | [`plan/01_Bao_cao_ke_hoach_26128.pdf`](plan/01_Bao_cao_ke_hoach_26128.pdf) | Bản kế hoạch gốc 10 tuần (đề tài 26128) |
 | [`plan/02_Checklist_tuan_1.pdf`](plan/02_Checklist_tuan_1.pdf) · [`bản text`](plan/02_Checklist_tuan_1.txt) | Checklist tuần 1, bộ bằng chứng và DoD tuần 1 |
 | [`plan/03_Tien_do_va_ke_hoach_tuan_6_23-29-11-2026.pdf`](plan/03_Tien_do_va_ke_hoach_tuan_6_23-29-11-2026.pdf) | Kế hoạch tuần 6 (23–29/11): merge/error path, lifecycle, nghiệm thu |
+| [`plan/04_Ke_hoach_nhom_tuan_7_30-11_den_06-12-2026.pdf`](plan/04_Ke_hoach_nhom_tuan_7_30-11_den_06-12-2026.pdf) | Kế hoạch tuần 7 (30/11–06/12): đo/stress/hồi quy, cổng nghiệm thu SHA tích hợp, protocol benchmark |
 | [`environment.md`](environment.md) | Môi trường chuẩn trên Windows (WSL2 Ubuntu), toolchain, GDB, sự cố |
 | [`run-on-ubuntu.md`](run-on-ubuntu.md) | **Runbook laptop Ubuntu**: clone → cài → env-check → boot → test → baseline |
 | [`demo.md`](demo.md) | **Kịch bản demo cho GV**: check-in tuần 1 (10') và final 20' |
@@ -24,7 +25,12 @@
 | [`week05/README.md`](week05/README.md) | **Hồ sơ tuần 5 (Hiếu + Lợi)**: rà trạng thái/chốt candidate, máy hai, tích hợp main, chốt merge/owner-cancel, demo |
 | [`week06/README.md`](week06/README.md) | **Hồ sơ tuần 6**: PTO-41 (một lệnh DMA nhiều block) và PTO-42 (oracle độc lập + negative controls cho merge/lifecycle), evidence tuần 6 |
 | [`week06/hieu-pto42.md`](week06/hieu-pto42.md) · [`PDF`](week06/report-hieu-pto42.pdf) | **Báo cáo PTO-42 của Hiếu**: 16 ca merge/lifecycle, 4 mutant EXPECTED_FAIL, kết quả PASS CPU1/4, giới hạn (M8 NOT RUN), đối chiếu tiêu chí |
+| [`week07/README.md`](week07/README.md) | **Hồ sơ tuần 7 (Hiếu)**: nghiệm thu PTO-42 trên SHA tích hợp (P0) + protocol đo và pilot benchmark READ gộp (P1) |
+| [`week07/report-hieu.md`](week07/report-hieu.md) · [`PDF`](week07/report-hieu.pdf) | **Báo cáo tuần 7 của Hiếu**: P0 PASS 16/16 + 4/4 mutant trên SHA `1eb9d79`; P1 protocol + pilot 20 lượt; bảng PASS/FAIL/NOT RUN và việc chuyển tiếp tuần 8 |
+| [`week07/hieu-acceptance.md`](week07/hieu-acceptance.md) | Chi tiết P0: bảng counter child/command, lifecycle cancel/owner/orphan/exit trên SHA tích hợp, M8 NOT RUN |
+| [`week07/benchmark-protocol.md`](week07/benchmark-protocol.md) | Chi tiết P1: fixture/seed/workload/timer rdtime, 15 trường CSV, oracle host, expected SCAN biên/DEADLINE age |
 | [`run-on-ubuntu.md` §11](run-on-ubuntu.md) | **Hướng dẫn từng bước kiểm chứng PTO-42** trên laptop Ubuntu (output kỳ vọng + sự cố) |
+| [`run-on-ubuntu.md` §12](run-on-ubuntu.md) | **Hướng dẫn chạy cổng tuần 7 của Hiếu**: nghiệm thu SHA tích hợp + benchmark pilot |
 
 ## Quy ước
 
