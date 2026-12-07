@@ -708,6 +708,13 @@ void ioq_test_kick_dispatch(void);
 int io_accept_selftest(void);
 #endif
 
+#ifdef IO_BENCH_SELFTEST
+// W7-I01 (Hiếu): benchmark protocol/pilot entry. Runs from the init process
+// through SYS_io_selftest; prints IO-BENCH: ... actual markers that the host
+// oracle (scripts/check-week07-hieu.py) recomputes independently.
+int io_bench_selftest(int op, int arg);
+#endif
+
 #ifdef IO_MERGE_SCHED_SELFTEST
 // PTO-40 x PTO-41: READ gộp thật đi qua aio_read_submit + queue (Lợi).
 uint ioq_test_merge_limit_locked(void);
