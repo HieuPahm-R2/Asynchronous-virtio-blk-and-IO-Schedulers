@@ -1,0 +1,13 @@
+--- a/kernel/io_queue.c
++++ b/kernel/io_queue.c
+@@ -391,8 +391,8 @@
+       q.cmd_of[d->child[i]] = di;
+     }
+     c->nblocks = (uint)k;
+-    cmd_rekey_locked(d);
+-    list_insert_locked(di);
++    cmd_free_locked(di); // MUTANT mg-m2: tách nhưng làm rơi nửa phải
++    (void)d;
+     q.cnt.merge_split++;
+   }
+   cmd_rekey_locked(c);

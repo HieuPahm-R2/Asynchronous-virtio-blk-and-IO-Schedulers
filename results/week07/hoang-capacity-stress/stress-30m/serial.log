@@ -1,0 +1,165 @@
+
+xv6 kernel is booting
+
+hart 3 starting
+hart 1 starting
+hart 2 starting
+IO-CAPACITY: block_limit=1996 last_valid=1995 first_outside=1996
+IO-MSCHED: fcfs-2block Q k=0 start=1976 n=2
+IO-MSCHED: fcfs-2block child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: fcfs-2block child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: fcfs-2block child block=1976 result=DONE fnv1a=9f6f20c5
+IO-MSCHED: fcfs-2block child block=1977 result=DONE fnv1a=8688a2c5
+IO-MSCHED: fcfs-2block D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: fcfs-2block D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: fcfs-2block D pol=0 blk=1976 n=2 fb=0
+IO-MSCHED: fcfs-2block published=3 used=3 merged=1 PASS
+IO-MSCHED: fcfs-prepend3 Q k=0 start=1978 n=3
+IO-MSCHED: fcfs-prepend3 child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: fcfs-prepend3 child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: fcfs-prepend3 child block=1979 result=DONE fnv1a=a9fd96c5
+IO-MSCHED: fcfs-prepend3 child block=1978 result=DONE fnv1a=12f6d6c5
+IO-MSCHED: fcfs-prepend3 child block=1980 result=DONE fnv1a=55ebfac5
+IO-MSCHED: fcfs-prepend3 D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: fcfs-prepend3 D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: fcfs-prepend3 D pol=0 blk=1978 n=3 fb=0
+IO-MSCHED: fcfs-prepend3 published=3 used=3 merged=1 PASS
+IO-MSCHED: fcfs-limit4 Q k=0 start=1981 n=4
+IO-MSCHED: fcfs-limit4 Q k=1 start=1985 n=1
+IO-MSCHED: fcfs-limit4 child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: fcfs-limit4 child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: fcfs-limit4 child block=1981 result=DONE fnv1a=9da228c5
+IO-MSCHED: fcfs-limit4 child block=1982 result=DONE fnv1a=3bc438c5
+IO-MSCHED: fcfs-limit4 child block=1983 result=DONE fnv1a=bc74ccc5
+IO-MSCHED: fcfs-limit4 child block=1984 result=DONE fnv1a=1302eac5
+IO-MSCHED: fcfs-limit4 child block=1985 result=DONE fnv1a=67d260c5
+IO-MSCHED: fcfs-limit4 D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: fcfs-limit4 D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: fcfs-limit4 D pol=0 blk=1981 n=4 fb=0
+IO-MSCHED: fcfs-limit4 D pol=0 blk=1985 n=1 fb=0
+IO-MSCHED: fcfs-limit4 published=4 used=4 merged=1 PASS
+IO-MSCHED: scan-2block Q k=0 start=1988 n=2
+IO-MSCHED: scan-2block Q k=1 start=1972 n=1
+IO-MSCHED: scan-2block child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: scan-2block child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: scan-2block child block=1988 result=DONE fnv1a=13684ec5
+IO-MSCHED: scan-2block child block=1989 result=DONE fnv1a=6038a0c5
+IO-MSCHED: scan-2block child block=1972 result=DONE fnv1a=ca4c48c5
+IO-MSCHED: scan-2block D pol=1 blk=1968 n=1 fb=0
+IO-MSCHED: scan-2block D pol=1 blk=1974 n=1 fb=0
+IO-MSCHED: scan-2block D pol=1 blk=1988 n=2 fb=0
+IO-MSCHED: scan-2block D pol=1 blk=1972 n=1 fb=0
+IO-MSCHED: scan-2block published=4 used=4 merged=1 PASS
+IO-MSCHED: deadline-2block Q k=0 start=1992 n=2
+IO-MSCHED: deadline-2block Q k=1 start=1970 n=1
+IO-MSCHED: deadline-2block child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: deadline-2block child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: deadline-2block child block=1992 result=DONE fnv1a=541394c5
+IO-MSCHED: deadline-2block child block=1993 result=DONE fnv1a=277d34c5
+IO-MSCHED: deadline-2block child block=1970 result=DONE fnv1a=b515eac5
+IO-MSCHED: deadline-2block D pol=2 blk=1968 n=1 fb=0
+IO-MSCHED: deadline-2block D pol=2 blk=1974 n=1 fb=0
+IO-MSCHED: deadline-2block D pol=2 blk=1970 n=1 fb=0
+IO-MSCHED: deadline-2block D pol=2 blk=1992 n=2 fb=0
+IO-MSCHED: deadline-2block published=4 used=4 merged=1 PASS
+IO-MSCHED: cap-guard Q k=0 start=1994 n=2
+IO-MSCHED: cap-guard Q k=1 start=1996 n=1
+IO-MSCHED: cap-guard child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: cap-guard child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: cap-guard child block=1994 result=DONE fnv1a=49e784c5
+IO-MSCHED: cap-guard child block=1995 result=DONE fnv1a=bd714ec5
+IO-MSCHED: cap-guard child block=1996 result=EIO
+IO-MSCHED: cap-guard D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: cap-guard D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: cap-guard D pol=0 blk=1994 n=2 fb=0
+IO-MSCHED: cap-guard D pol=0 blk=1996 n=1 fb=0
+IO-MSCHED: cap-guard published=4 used=4 merged=1 PASS
+IO-MSCHED: cap-guard-reverse Q k=0 start=1996 n=1
+IO-MSCHED: cap-guard-reverse Q k=1 start=1995 n=1
+IO-MSCHED: cap-guard-reverse child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: cap-guard-reverse child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: cap-guard-reverse child block=1996 result=EIO
+IO-MSCHED: cap-guard-reverse child block=1995 result=DONE fnv1a=bd714ec5
+IO-MSCHED: cap-guard-reverse D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: cap-guard-reverse D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: cap-guard-reverse D pol=0 blk=1996 n=1 fb=0
+IO-MSCHED: cap-guard-reverse D pol=0 blk=1995 n=1 fb=0
+IO-MSCHED: cap-guard-reverse published=4 used=4 merged=0 PASS
+IO-MSCHED: device-error-fanout Q k=0 start=1995 n=2
+IO-MSCHED: device-error-fanout child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: device-error-fanout child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: device-error-fanout child block=1995 result=EIO
+IO-MSCHED: device-error-fanout child block=1996 result=EIO
+IO-MSCHED: device-error-fanout D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: device-error-fanout D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: device-error-fanout D pol=0 blk=1995 n=2 fb=0
+IO-MSCHED: device-error-fanout published=3 used=3 merged=1 PASS
+IO-MSCHED: drain done=35 error=4 released=39 free_req=16 free_desc=8 free_bounce=2
+IO-MSCHED: PASS
+IO-W7: START requested_s=1800 cap=1996
+IO-W7: HEARTBEAT elapsed_s=30 batches=15088 checksum_ok=90528
+IO-W7: HEARTBEAT elapsed_s=60 batches=32299 checksum_ok=193794
+IO-W7: HEARTBEAT elapsed_s=90 batches=47087 checksum_ok=282522
+IO-W7: HEARTBEAT elapsed_s=120 batches=62846 checksum_ok=377076
+IO-W7: HEARTBEAT elapsed_s=150 batches=79762 checksum_ok=478572
+IO-W7: HEARTBEAT elapsed_s=180 batches=97736 checksum_ok=586416
+IO-W7: HEARTBEAT elapsed_s=210 batches=115468 checksum_ok=692808
+IO-W7: HEARTBEAT elapsed_s=240 batches=133416 checksum_ok=800496
+IO-W7: HEARTBEAT elapsed_s=270 batches=150886 checksum_ok=905316
+IO-W7: HEARTBEAT elapsed_s=300 batches=168349 checksum_ok=1010094
+IO-W7: HEARTBEAT elapsed_s=330 batches=185777 checksum_ok=1114662
+IO-W7: HEARTBEAT elapsed_s=360 batches=202878 checksum_ok=1217268
+IO-W7: HEARTBEAT elapsed_s=390 batches=219160 checksum_ok=1314960
+IO-W7: HEARTBEAT elapsed_s=420 batches=236364 checksum_ok=1418184
+IO-W7: HEARTBEAT elapsed_s=450 batches=254346 checksum_ok=1526076
+IO-W7: HEARTBEAT elapsed_s=480 batches=272206 checksum_ok=1633236
+IO-W7: HEARTBEAT elapsed_s=510 batches=289580 checksum_ok=1737480
+IO-W7: HEARTBEAT elapsed_s=540 batches=307473 checksum_ok=1844838
+IO-W7: HEARTBEAT elapsed_s=570 batches=325202 checksum_ok=1951212
+IO-W7: HEARTBEAT elapsed_s=600 batches=343073 checksum_ok=2058438
+IO-W7: HEARTBEAT elapsed_s=630 batches=360890 checksum_ok=2165340
+IO-W7: HEARTBEAT elapsed_s=660 batches=378728 checksum_ok=2272368
+IO-W7: HEARTBEAT elapsed_s=690 batches=396584 checksum_ok=2379504
+IO-W7: HEARTBEAT elapsed_s=720 batches=414402 checksum_ok=2486412
+IO-W7: HEARTBEAT elapsed_s=750 batches=431945 checksum_ok=2591670
+IO-W7: HEARTBEAT elapsed_s=780 batches=449455 checksum_ok=2696730
+IO-W7: HEARTBEAT elapsed_s=810 batches=467413 checksum_ok=2804478
+IO-W7: HEARTBEAT elapsed_s=840 batches=485061 checksum_ok=2910366
+IO-W7: HEARTBEAT elapsed_s=870 batches=502448 checksum_ok=3014688
+IO-W7: HEARTBEAT elapsed_s=900 batches=520128 checksum_ok=3120768
+IO-W7: HEARTBEAT elapsed_s=930 batches=537991 checksum_ok=3227946
+IO-W7: HEARTBEAT elapsed_s=960 batches=555455 checksum_ok=3332730
+IO-W7: HEARTBEAT elapsed_s=990 batches=573330 checksum_ok=3439980
+IO-W7: HEARTBEAT elapsed_s=1020 batches=591200 checksum_ok=3547200
+IO-W7: HEARTBEAT elapsed_s=1050 batches=608580 checksum_ok=3651480
+IO-W7: HEARTBEAT elapsed_s=1080 batches=626426 checksum_ok=3758556
+IO-W7: HEARTBEAT elapsed_s=1110 batches=643944 checksum_ok=3863664
+IO-W7: HEARTBEAT elapsed_s=1140 batches=661674 checksum_ok=3970044
+IO-W7: HEARTBEAT elapsed_s=1170 batches=679227 checksum_ok=4075362
+IO-W7: HEARTBEAT elapsed_s=1200 batches=697292 checksum_ok=4183752
+IO-W7: HEARTBEAT elapsed_s=1230 batches=715063 checksum_ok=4290378
+IO-W7: HEARTBEAT elapsed_s=1260 batches=732538 checksum_ok=4395228
+IO-W7: HEARTBEAT elapsed_s=1290 batches=750269 checksum_ok=4501614
+IO-W7: HEARTBEAT elapsed_s=1320 batches=768116 checksum_ok=4608696
+IO-W7: HEARTBEAT elapsed_s=1350 batches=785902 checksum_ok=4715412
+IO-W7: HEARTBEAT elapsed_s=1380 batches=803771 checksum_ok=4822626
+IO-W7: HEARTBEAT elapsed_s=1410 batches=821142 checksum_ok=4926852
+IO-W7: HEARTBEAT elapsed_s=1440 batches=838985 checksum_ok=5033910
+IO-W7: HEARTBEAT elapsed_s=1470 batches=856831 checksum_ok=5140986
+IO-W7: HEARTBEAT elapsed_s=1500 batches=874485 checksum_ok=5246910
+IO-W7: HEARTBEAT elapsed_s=1530 batches=892151 checksum_ok=5352906
+IO-W7: HEARTBEAT elapsed_s=1560 batches=910003 checksum_ok=5460018
+IO-W7: HEARTBEAT elapsed_s=1590 batches=927672 checksum_ok=5566032
+IO-W7: HEARTBEAT elapsed_s=1620 batches=945351 checksum_ok=5672106
+IO-W7: HEARTBEAT elapsed_s=1650 batches=962837 checksum_ok=5777022
+IO-W7: HEARTBEAT elapsed_s=1680 batches=980759 checksum_ok=5884554
+IO-W7: HEARTBEAT elapsed_s=1710 batches=998650 checksum_ok=5991900
+IO-W7: HEARTBEAT elapsed_s=1740 batches=1016361 checksum_ok=6098166
+IO-W7: HEARTBEAT elapsed_s=1770 batches=1034219 checksum_ok=6205314
+IO-W7: HEARTBEAT elapsed_s=1800 batches=1052077 checksum_ok=6312462
+IO-W7: DONE batches=1053198 verified=6319188 commands=3159594 merged=1053198 switches=1053198
+IO-W7: POLICIES fcfs=351066 scan=351066 deadline=351066
+IO-W7: DRAIN errors=0 released=6319188 free_req=16 free_desc=8 free_bounce=2
+IO-W7: PASS
+IO-USER-TEST: PASS (rc=0)
+init: starting sh

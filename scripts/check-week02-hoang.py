@@ -179,7 +179,7 @@ def fixture(image, corrupt=False):
             'verified_free': True, 'corrupt_first_byte': corrupt, 'image_sha256': sha(image)}
 
 
-def boot(logpath, cpus, hw=False, negative=False, timeout=60, *, trim_tail_blocks=0):
+def boot(logpath, cpus, hw=False, negative=False, timeout=60, *, trim_tail_blocks=0, on_line=None, idle_timeout=None):
     with tempfile.TemporaryDirectory(prefix='hoang-virtio-') as temp:
         image = Path(temp) / FS_IMG
         shutil.copyfile(ROOT / FS_IMG, image)
@@ -202,6 +202,8 @@ def boot(logpath, cpus, hw=False, negative=False, timeout=60, *, trim_tail_block
         start = time.monotonic()
         data = bytearray()
         reached_shell = False
+        line_offset = 0
+        last_output = start
         try:
             while time.monotonic() - start < timeout:
                 for key, _ in sel.select(0.2):
@@ -210,11 +212,18 @@ def boot(logpath, cpus, hw=False, negative=False, timeout=60, *, trim_tail_block
                         sel.unregister(key.fileobj)
                         break
                     data.extend(chunk)
+                    last_output = time.monotonic()
+                    if on_line is not None:
+                        while (newline := data.find(b'\n', line_offset)) != -1:
+                            line = bytes(data[line_offset:newline]).decode(errors='replace')
+                            on_line(line.rstrip('\r'), last_output)
+                            line_offset = newline + 1
                 text = data.decode(errors='replace')
                 if 'init: starting sh' in text:
                     reached_shell = True
                     break
-                if re.search(r'(^|\n)panic:', text) or proc.poll() is not None:
+                silent = idle_timeout is not None and time.monotonic() - last_output > idle_timeout
+                if silent or re.search(r'(^|\n)panic:', text) or proc.poll() is not None:
                     break
         finally:
             try:

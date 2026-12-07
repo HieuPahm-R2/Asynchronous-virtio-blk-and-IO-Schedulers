@@ -436,14 +436,21 @@ extern int io_stress_selftest(int op);
 
 // Test-only syscall entry (SYS_io_selftest): runs the process-context tests
 // from init and returns the failure count. In a production build it is not
-// reachable because init.c only calls it under -DIO_SELFTEST; return -1 anyway.
+// reachable because init.c only calls it under a test flag; return -1 anyway.
 uint64
 sys_io_selftest(void)
 {
 #ifdef IO_SELFTEST
   return (uint64)io_user_selftest();
+#elif defined(IO_BENCH_SELFTEST)
+  int op = 0, barg = 0;
+  argint(0, &op);
+  argint(1, &barg);
+  return (uint64)io_bench_selftest(op, barg);
 #elif defined(IO_ACCEPT_SELFTEST)
   return (uint64)io_accept_selftest();
+#elif defined(IO_MERGE_SCHED_SELFTEST)
+  return (uint64)io_merge_sched_selftest();
 #elif defined(IO_MERGE_SELFTEST)
   return (uint64)io_merge_selftest();
 #elif defined(IO_HW_SELFTEST)

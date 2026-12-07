@@ -1,0 +1,11 @@
+--- a/kernel/io_queue.c
++++ b/kernel/io_queue.c
+@@ -710,7 +710,7 @@
+     ev.old_policy = q.policy;
+     ev.epoch = q.epoch;
+     trace_add_locked(&ev);
+-    q.cnt.dispatched += ev_n; // đếm CHILD (D24.6)
++    q.cnt.dispatched++; // MUTANT mg-m7: đếm command thay vì child
+     q.cnt.commands_created++;
+     q.cnt.commands_dispatched++;
+   }

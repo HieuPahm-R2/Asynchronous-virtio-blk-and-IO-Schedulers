@@ -1,0 +1,5 @@
+
+xv6 kernel is booting
+
+IO-ACCEPT: BEGIN build=accept merge=1 fixture_base=1968 cpus=1
+IO-MERGE: child block=1968 bytes=1024 fnv1a=8a4866c5

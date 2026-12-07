@@ -1,0 +1,11 @@
+--- a/kernel/io_queue.c
++++ b/kernel/io_queue.c
+@@ -652,7 +652,7 @@
+       ev_start = c->start;
+       ev_n = (uint)n;
+       // Đầu đọc dừng ở biên cuối theo chiều đi: UP -> end, DOWN -> start.
+-      last = q.direction == IO_DIR_UP ? cmd_end(c) : c->start;
++      last = c->start; // MUTANT mg-m5: head sau lệnh gộp luôn = start
+       list_unlink_locked(ci);
+       for (int i = 0; i < n; i++) {
+         q.by_id[kids[i]->id] = 0;

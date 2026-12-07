@@ -1,0 +1,100 @@
+
+xv6 kernel is booting
+
+hart 1 starting
+hart 3 starting
+hart 2 starting
+IO-CAPACITY: block_limit=1996 last_valid=1995 first_outside=1996
+IO-MSCHED: fcfs-2block Q k=0 start=1976 n=2
+IO-MSCHED: fcfs-2block child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: fcfs-2block child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: fcfs-2block child block=1976 result=DONE fnv1a=9f6f20c5
+IO-MSCHED: fcfs-2block child block=1977 result=DONE fnv1a=8688a2c5
+IO-MSCHED: fcfs-2block D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: fcfs-2block D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: fcfs-2block D pol=0 blk=1976 n=2 fb=0
+IO-MSCHED: fcfs-2block published=3 used=3 merged=1 PASS
+IO-MSCHED: fcfs-prepend3 Q k=0 start=1978 n=3
+IO-MSCHED: fcfs-prepend3 child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: fcfs-prepend3 child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: fcfs-prepend3 child block=1979 result=DONE fnv1a=a9fd96c5
+IO-MSCHED: fcfs-prepend3 child block=1978 result=DONE fnv1a=12f6d6c5
+IO-MSCHED: fcfs-prepend3 child block=1980 result=DONE fnv1a=55ebfac5
+IO-MSCHED: fcfs-prepend3 D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: fcfs-prepend3 D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: fcfs-prepend3 D pol=0 blk=1978 n=3 fb=0
+IO-MSCHED: fcfs-prepend3 published=3 used=3 merged=1 PASS
+IO-MSCHED: fcfs-limit4 Q k=0 start=1981 n=4
+IO-MSCHED: fcfs-limit4 Q k=1 start=1985 n=1
+IO-MSCHED: fcfs-limit4 child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: fcfs-limit4 child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: fcfs-limit4 child block=1981 result=DONE fnv1a=9da228c5
+IO-MSCHED: fcfs-limit4 child block=1982 result=DONE fnv1a=3bc438c5
+IO-MSCHED: fcfs-limit4 child block=1983 result=DONE fnv1a=bc74ccc5
+IO-MSCHED: fcfs-limit4 child block=1984 result=DONE fnv1a=1302eac5
+IO-MSCHED: fcfs-limit4 child block=1985 result=DONE fnv1a=67d260c5
+IO-MSCHED: fcfs-limit4 D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: fcfs-limit4 D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: fcfs-limit4 D pol=0 blk=1981 n=4 fb=0
+IO-MSCHED: fcfs-limit4 D pol=0 blk=1985 n=1 fb=0
+IO-MSCHED: fcfs-limit4 published=4 used=4 merged=1 PASS
+IO-MSCHED: scan-2block Q k=0 start=1988 n=2
+IO-MSCHED: scan-2block Q k=1 start=1972 n=1
+IO-MSCHED: scan-2block child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: scan-2block child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: scan-2block child block=1988 result=DONE fnv1a=13684ec5
+IO-MSCHED: scan-2block child block=1989 result=DONE fnv1a=6038a0c5
+IO-MSCHED: scan-2block child block=1972 result=DONE fnv1a=ca4c48c5
+IO-MSCHED: scan-2block D pol=1 blk=1968 n=1 fb=0
+IO-MSCHED: scan-2block D pol=1 blk=1974 n=1 fb=0
+IO-MSCHED: scan-2block D pol=1 blk=1988 n=2 fb=0
+IO-MSCHED: scan-2block D pol=1 blk=1972 n=1 fb=0
+IO-MSCHED: scan-2block published=4 used=4 merged=1 PASS
+IO-MSCHED: deadline-2block Q k=0 start=1992 n=2
+IO-MSCHED: deadline-2block Q k=1 start=1970 n=1
+IO-MSCHED: deadline-2block child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: deadline-2block child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: deadline-2block child block=1992 result=DONE fnv1a=541394c5
+IO-MSCHED: deadline-2block child block=1993 result=DONE fnv1a=277d34c5
+IO-MSCHED: deadline-2block child block=1970 result=DONE fnv1a=b515eac5
+IO-MSCHED: deadline-2block D pol=2 blk=1968 n=1 fb=0
+IO-MSCHED: deadline-2block D pol=2 blk=1974 n=1 fb=0
+IO-MSCHED: deadline-2block D pol=2 blk=1970 n=1 fb=0
+IO-MSCHED: deadline-2block D pol=2 blk=1992 n=2 fb=0
+IO-MSCHED: deadline-2block published=4 used=4 merged=1 PASS
+IO-MSCHED: cap-guard Q k=0 start=1994 n=2
+IO-MSCHED: cap-guard Q k=1 start=1996 n=1
+IO-MSCHED: cap-guard child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: cap-guard child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: cap-guard child block=1994 result=DONE fnv1a=49e784c5
+IO-MSCHED: cap-guard child block=1995 result=DONE fnv1a=bd714ec5
+IO-MSCHED: cap-guard child block=1996 result=EIO
+IO-MSCHED: cap-guard D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: cap-guard D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: cap-guard D pol=0 blk=1994 n=2 fb=0
+IO-MSCHED: cap-guard D pol=0 blk=1996 n=1 fb=0
+IO-MSCHED: cap-guard published=4 used=4 merged=1 PASS
+IO-MSCHED: cap-guard-reverse Q k=0 start=1996 n=1
+IO-MSCHED: cap-guard-reverse Q k=1 start=1995 n=1
+IO-MSCHED: cap-guard-reverse child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: cap-guard-reverse child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: cap-guard-reverse child block=1996 result=EIO
+IO-MSCHED: cap-guard-reverse child block=1995 result=DONE fnv1a=bd714ec5
+IO-MSCHED: cap-guard-reverse D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: cap-guard-reverse D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: cap-guard-reverse D pol=0 blk=1996 n=1 fb=0
+IO-MSCHED: cap-guard-reverse D pol=0 blk=1995 n=1 fb=0
+IO-MSCHED: cap-guard-reverse published=4 used=4 merged=0 PASS
+IO-MSCHED: device-error-fanout Q k=0 start=1995 n=2
+IO-MSCHED: device-error-fanout child block=1968 result=DONE fnv1a=8a4866c5
+IO-MSCHED: device-error-fanout child block=1974 result=DONE fnv1a=765f8ec5
+IO-MSCHED: device-error-fanout child block=1995 result=EIO
+IO-MSCHED: device-error-fanout child block=1996 result=EIO
+IO-MSCHED: device-error-fanout D pol=0 blk=1968 n=1 fb=0
+IO-MSCHED: device-error-fanout D pol=0 blk=1974 n=1 fb=0
+IO-MSCHED: device-error-fanout D pol=0 blk=1995 n=2 fb=0
+IO-MSCHED: device-error-fanout published=3 used=3 merged=1 PASS
+IO-MSCHED: drain done=35 error=4 released=39 free_req=16 free_desc=8 free_bounce=2
+IO-MSCHED: PASS
+IO-USER-TEST: PASS (rc=0)
+init: starting sh

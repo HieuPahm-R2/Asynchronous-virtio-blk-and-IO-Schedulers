@@ -10,7 +10,7 @@ BASELINE_ARGS ?=
 DEMO_ARGS ?=
 IO_TEST_TIMEOUT ?= 30
 
-.PHONY: help env-check list-tests demo test test-fast test-slow baseline clean-all check-text check-mermaid test-io print-toolprefix test-week02 test-week03-stress
+.PHONY: help env-check list-tests demo test test-fast test-slow baseline clean-all check-text check-mermaid test-io print-toolprefix test-week02 test-week03-stress test-week07-hieu test-week07-hieu-oracle test-week07-hieu-bench
 
 help:
 	@echo "ET4290 — Async virtio-blk & I/O schedulers trên xv6-riscv"
@@ -107,3 +107,19 @@ test-week06-hoang:
 .PHONY: test-week06-hieu
 test-week06-hieu:
 	$(PYTHON) scripts/check-week06-hieu.py --outdir results/week06/hieu-pto42/run-$(shell date +%Y%m%d-%H%M%S)
+
+# W7-I01 (Hiếu): nghiệm thu lại PTO-42 (16 ca + N1-N4) trên SHA tích hợp
+# (PR #16: queue PTO-40 + backend PTO-41 + oracle PTO-42). ~5-8 phút.
+.PHONY: test-week07-hieu-oracle
+test-week07-hieu-oracle:
+	$(PYTHON) scripts/check-week06-hieu.py --outdir results/week07/hieu-oracle/run-$(shell date +%Y%m%d-%H%M%S)
+
+# W7-I01 (Hiếu): protocol đo + pilot benchmark READ gộp: 4 điểm FCFS
+# merge off/on x workload tuần tự/ngẫu nhiên, 5 lượt/điểm trên CPU4.
+.PHONY: test-week07-hieu-bench
+test-week07-hieu-bench:
+	$(PYTHON) scripts/check-week07-hieu.py --outdir results/week07/hieu-bench/run-$(shell date +%Y%m%d-%H%M%S)
+
+# Cổng tuần 7 của Hiếu: oracle PTO-42 trên SHA tích hợp + pilot benchmark.
+.PHONY: test-week07-hieu
+test-week07-hieu: test-week07-hieu-oracle test-week07-hieu-bench

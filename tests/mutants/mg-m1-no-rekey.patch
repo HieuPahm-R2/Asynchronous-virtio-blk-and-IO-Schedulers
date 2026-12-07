@@ -1,0 +1,11 @@
+--- a/kernel/io_queue.c
++++ b/kernel/io_queue.c
+@@ -395,7 +395,7 @@
+     list_insert_locked(di);
+     q.cnt.merge_split++;
+   }
+-  cmd_rekey_locked(c);
++  // MUTANT mg-m1: không khóa lại command sau khi gỡ child (giữ min_seq cũ)
+   list_insert_locked(ci);
+ }
+ 

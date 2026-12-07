@@ -35,6 +35,7 @@ main()
 #endif
 #ifdef IOQ_SELFTEST
     ioq_selftest();     // W2-L02: chỉ trong build test, không đụng đĩa
+    ioq_merge_selftest(); // W6 PTO-40: command/merge MOCK
 #endif
     userinit();         // first user process
 

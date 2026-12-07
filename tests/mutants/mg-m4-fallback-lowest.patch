@@ -1,0 +1,11 @@
+--- a/kernel/io_queue.c
++++ b/kernel/io_queue.c
+@@ -597,7 +597,7 @@
+         // D24.5: thiếu bounce/descriptor cho lệnh gộp. Không giữ cả dải chờ:
+         // thử child cũ nhất dạng READ đơn (giữ đúng vị trí FCFS/tuổi của dải).
+         q.cnt.merge_eagain++;
+-        single = cmd_oldest_locked(c);
++        single = kids[0]; (void)cmd_oldest_locked; // MUTANT mg-m4: fallback lấy block thấp nhất
+         fallback = 1;
+         rc = submit_fn(single);
+       }
