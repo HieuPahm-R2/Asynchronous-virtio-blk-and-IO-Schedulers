@@ -25,3 +25,13 @@
 // kernel request-layer poll/wait selftest from process context. Production
 // builds return -1. Used by user/init.c under -DIO_SELFTEST.
 #define SYS_io_selftest 23
+// ET4290 production async I/O & scheduler control syscalls
+#define SYS_aio_submit    24
+#define SYS_aio_poll      25
+#define SYS_aio_wait      26
+#define SYS_aio_release   27
+#define SYS_aio_cancel    28
+#define SYS_io_set_policy 29
+#define SYS_io_set_merge  30
+#define SYS_io_stats      31
+#define SYS_aio_submit_batch 32

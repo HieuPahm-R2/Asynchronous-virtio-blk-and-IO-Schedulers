@@ -104,6 +104,15 @@ extern uint64 sys_mkdir(void);
 extern uint64 sys_close(void);
 extern uint64 sys_sync(void);
 extern uint64 sys_io_selftest(void); // W2-I02 test-only syscall
+extern uint64 sys_aio_submit(void);
+extern uint64 sys_aio_poll(void);
+extern uint64 sys_aio_wait(void);
+extern uint64 sys_aio_release(void);
+extern uint64 sys_aio_cancel(void);
+extern uint64 sys_io_set_policy(void);
+extern uint64 sys_io_set_merge(void);
+extern uint64 sys_io_stats(void);
+extern uint64 sys_aio_submit_batch(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -132,6 +141,15 @@ static uint64 (*syscalls[])(void) = {
   [SYS_close]   = sys_close,
   [SYS_sync]    = sys_sync,
   [SYS_io_selftest] = sys_io_selftest,
+  [SYS_aio_submit]    = sys_aio_submit,
+  [SYS_aio_poll]      = sys_aio_poll,
+  [SYS_aio_wait]      = sys_aio_wait,
+  [SYS_aio_release]   = sys_aio_release,
+  [SYS_aio_cancel]    = sys_aio_cancel,
+  [SYS_io_set_policy] = sys_io_set_policy,
+  [SYS_io_set_merge]  = sys_io_set_merge,
+  [SYS_io_stats]      = sys_io_stats,
+  [SYS_aio_submit_batch] = sys_aio_submit_batch,
   // clang-format on
 };
 

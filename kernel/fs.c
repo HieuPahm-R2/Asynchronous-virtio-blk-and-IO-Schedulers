@@ -220,6 +220,27 @@ ialloc(uint dev, short type)
   return 0;
 }
 
+// Count free on-disk inodes on device dev (for resource-leak checks).
+uint
+free_inodes_count(uint dev)
+{
+  uint count = 0;
+
+  for (uint b = 0; b * IPB < sb.ninodes; b++) {
+    uint base = b * IPB;
+    struct buf *bp = bread(dev, IBLOCK(base, sb));
+    struct dinode *dips = (struct dinode *)bp->data;
+    for (uint i = 0; i < IPB && base + i < sb.ninodes; i++) {
+      if (base + i == 0)
+        continue; // inode 0 is reserved
+      if (dips[i].type == 0)
+        count++;
+    }
+    brelse(bp);
+  }
+  return count;
+}
+
 // Copy a modified in-memory inode to disk.
 // Must be called after every change to an ip->xxx field
 // that lives on disk.
