@@ -734,6 +734,12 @@ io_queue_set_merge_locked(int max_blocks, uint cap_blocks)
   return 0;
 }
 
+int
+io_queue_get_merge_max_locked(void)
+{
+  return q.merge_max;
+}
+
 #ifdef IO_MERGE_SCHED_SELFTEST
 uint
 ioq_test_merge_limit_locked(void)

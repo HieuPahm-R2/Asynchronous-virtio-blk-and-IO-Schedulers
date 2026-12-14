@@ -76,6 +76,7 @@ struct spinlock; // defined in spinlock.h; only a pointer is used here
 // W6-I01 (owner/cancel/exit cleanup, docs/week03/lifecycle-review.md §5.3):
 #define IO_EPERM     (-1)   // handle not owned by the calling process
 #define IO_ECANCELED (-125) // terminal status of a request cancelled while QUEUED
+#define IO_EINTR     (-4)   // wait interrupted because process was killed
 
 // Request lifecycle (single global spinlock protects all of it):
 //   FREE -> ALLOCATED -> QUEUED -> INFLIGHT -> DONE | ERROR -> FREE
@@ -344,6 +345,8 @@ struct io_snapshot {
   uint orphan_reclaimed; // = request-layer orphan_reclaimed
   uint owner_denied;     // = request-layer owner_denied
   uint fanout_errors;    // = driver fanout_errors
+  uint eintr;            // = request-layer eintr (kill-aware aio_wait)
+  uint merge_max;        // current queue merge_max (1=off, 2..4=on)
 };
 
 // ---------------------------------------------------------------------------
@@ -367,6 +370,7 @@ void io_init(void);
 // The request may already be INFLIGHT or still QUEUED when this returns; this
 // call never waits for the device.
 int aio_read_submit(uint dev, uint blockno, struct io_handle *out);
+int aio_read_submit_batch(uint dev, const uint *blocknos, int count, struct io_handle *out);
 
 // Non-blocking status check. Returns 1 for DONE, 0 for QUEUED/INFLIGHT,
 // IO_EIO for ERROR, or IO_E* for an invalid/stale handle. Never sleeps, never
@@ -594,6 +598,7 @@ void io_queue_get_policy_state_locked(struct ioq_policy_state *out);
 // has no merged backend (neither IO_MERGE_READ nor IOQ_SELFTEST).
 // Context: io_lock held.
 int io_queue_set_merge_locked(int max_blocks, uint cap_blocks);
+int io_queue_get_merge_max_locked(void);
 
 // Snapshot of one queue command for tests/oracle (index 0 = list head).
 // Returns 0, or -1 when idx >= number of commands. Context: io_lock held.
@@ -610,6 +615,7 @@ int io_queue_ncmd_locked(void);
 // Process-context wrapper: takes io_lock itself. Kernel control only in week 4
 // (no user syscall yet). Production boots FCFS; nothing calls this by default.
 int io_set_policy(enum io_policy policy);
+int io_set_merge(int max_blocks);
 
 #if defined(IOQ_SELFTEST) || defined(IO_HW_SELFTEST)
 // TEST-ONLY: select the policy before the first request is enqueued (queue

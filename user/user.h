@@ -1,6 +1,8 @@
 #define SBRK_ERROR ((char *)-1)
 
 struct stat;
+struct aio_handle;
+struct io_user_stats;
 
 // system calls
 int fork(void);
@@ -25,6 +27,15 @@ char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
 int sync(void);
+int aio_submit(uint dev, uint blockno, struct aio_handle *out);
+int aio_submit_batch(uint dev, const uint *blocknos, int count, struct aio_handle *out);
+int aio_poll(int id, uint gen);
+int aio_wait(int id, uint gen, void *buf, int len);
+int aio_release(int id, uint gen);
+int aio_cancel(int id, uint gen);
+int io_set_policy(int policy);
+int io_set_merge(int max_blocks);
+int io_stats(struct io_user_stats *out);
 
 // ulib.c
 int stat(const char *, struct stat *);

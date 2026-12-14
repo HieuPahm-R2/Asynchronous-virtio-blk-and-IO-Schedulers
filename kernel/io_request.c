@@ -156,6 +156,46 @@ aio_read_submit(uint dev, uint blockno, struct io_handle *out)
   return 0;
 }
 
+// Submit a batch of 1..IO_NREQ READ requests under a single io_lock window so
+// adjacent blocks can merge in the queue and SCAN/DEADLINE can reorder the
+// batch before the first dispatch. Returns the number of submitted requests
+// (1..count), or a negative IO_E* error if none could be submitted.
+int
+aio_read_submit_batch(uint dev, const uint *blocknos, int count, struct io_handle *out)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  int n = 0;
+
+  if (blocknos == 0 || out == 0 || myproc() == 0 || count < 1 || count > IO_NREQ)
+    return IO_EINVAL;
+  if (dev != ROOTDEV)
+    return IO_ENODEV;
+  for (int i = 0; i < count; i++) {
+    if (blocknos[i] >= FSSIZE)
+      return IO_ERANGE;
+  }
+
+  acquire(lk);
+  for (int i = 0; i < count; i++) {
+    struct io_request *req = io_alloc_slot_locked();
+    if (req == 0)
+      break;
+    req->dev = dev;
+    req->blockno = blocknos[i];
+    req->owner_pid = myproc()->pid;
+    req->flags = 0;
+    io_counters.submitted++;
+    io_queue_enqueue_locked(req);
+    out[n].id = req->id;
+    out[n].gen = req->gen;
+    n++;
+  }
+  if (n > 0)
+    io_dispatch_locked();
+  release(lk);
+  return (n > 0) ? n : IO_EAGAIN;
+}
+
 #ifdef IO_MERGE_SELFTEST
 // The driver selftest stages candidates without a scheduler merge policy.
 struct io_request *
@@ -392,6 +432,18 @@ io_set_policy(enum io_policy policy)
   return rc;
 }
 
+int
+io_set_merge(int max_blocks)
+{
+  struct spinlock *lk = virtio_disk_io_lock();
+  int rc;
+
+  acquire(lk);
+  rc = io_queue_set_merge_locked(max_blocks, virtio_disk_merge_limit());
+  release(lk);
+  return rc;
+}
+
 // Snapshot of the request-layer counters for tests T02/T11. queued/inflight/
 // free_req are derived from the slot states so accounting cannot drift.
 // W4-I01: body moved to io_get_stats_locked() so the unified snapshot can read
@@ -507,6 +559,8 @@ io_snapshot_locked(struct io_snapshot *out)
   out->orphan_reclaimed = st.orphan_reclaimed;
   out->owner_denied = st.owner_denied;
   out->fanout_errors = out->desc.fanout_errors;
+  out->eintr = st.eintr;
+  out->merge_max = (uint)io_queue_get_merge_max_locked();
 }
 
 // Public wrapper: process context; takes io_lock exactly once.
@@ -579,6 +633,12 @@ aio_wait(struct io_handle h)
   req->waiters = 1;
 
   while (req->state == IO_QUEUED || req->state == IO_INFLIGHT) {
+    if (killed(myproc())) {
+      io_counters.eintr++;
+      req->waiters = 0;
+      release(lk);
+      return IO_EINTR;
+    }
     sleep_prepare(req); // register the channel while still holding io_lock
 #ifdef IO_HW_SELFTEST
     if (io_hw_wait_hook != 0) {
