@@ -196,6 +196,7 @@ UPROGS=\
 	$U/_dorphan\
 	$U/_sync\
 	$U/_iosched\
+	$U/_iodemo\
 	$U/_iobench\
 	$U/_projecttests\
 

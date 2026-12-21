@@ -48,8 +48,7 @@ static void io_test_wait_gap_hook(struct io_request *req);
 static int io_test_slept;
 #endif
 
-// Generation 0 is never valid: start at 1 and skip 0 on wrap. A slot has to be
-// released 2^32-1 times before an old handle could alias again;
+
 static uint
 io_next_gen(uint gen)
 {
@@ -59,7 +58,7 @@ io_next_gen(uint gen)
   return gen;
 }
 
-// W6-I01: return a slot to the pool without a caller-held handle. Every
+// return a slot to the pool without a caller-held handle. Every
 // auto-free path (cancel while QUEUED, owner exit, ORPHAN completion) funnels
 // through here so released++/gen++ happen exactly once per terminal request.
 static void
@@ -83,7 +82,7 @@ io_slot_free_locked(struct io_request *req)
   req->flags = 0;
 }
 
-// W6-I01: owner check for the public handle API. Slots staged by kernel-internal
+// owner check for the public handle API. Slots staged by kernel-internal
 // tests have owner_pid = -1 and are never restricted to one process.
 static int
 io_owner_ok_locked(struct io_request *req)
@@ -91,14 +90,15 @@ io_owner_ok_locked(struct io_request *req)
   if (req->owner_pid < 0)
     return 1;
   if (myproc() == 0 || myproc()->pid != req->owner_pid) {
+  //telemetry counter dùng để ghi nhận số lần một API bị từ chối vì sai quyền sở
+  // hữu handle (IO_EPERM)
     io_counters.owner_denied++;
     return 0;
   }
   return 1;
 }
 
-// One-time boot init. Called from main() once, after virtio_disk_init() (so the
-// driver lock exists) and before userinit(). Boot CPU only; no concurrency yet.
+//khởi tạo toàn bộ tầng async I/O request một lần duy nhất lúc hdh boot
 void
 io_init(void)
 {
@@ -119,12 +119,12 @@ io_init(void)
     req->owner_pid = -1;
     req->flags = 0;
   }
+  //reset cấu trúc hàng đợi lập lịch ở io_queue.c,
   io_queue_init();
   release(lk);
 }
 
-// Public unit is blockno. Validate before consuming a slot or modifying *out.
-// Queue/driver share this lock, so IRQ cannot see a half-initialised request.
+//Đọc bất đồng bộ 1 block và trả về 0 nếu thành công
 int
 aio_read_submit(uint dev, uint blockno, struct io_handle *out)
 {
@@ -137,29 +137,30 @@ aio_read_submit(uint dev, uint blockno, struct io_handle *out)
     return IO_ENODEV;
   if (blockno >= FSSIZE)
     return IO_ERANGE;
-  acquire(lk);
+  acquire(lk); //xin slot
   req = io_alloc_slot_locked();
+  //slot trong io_pool đang bận → nhả lock và trả về IO_EAGAIN
   if (req == 0) {
     release(lk);
     return IO_EAGAIN;
   }
+  //Điền thông tin & đưa vào hàng đợi
   req->dev = dev;
   req->blockno = blockno;
-  req->owner_pid = myproc()->pid; // W6-I01: owner for cancel/exit/owner check
+  req->owner_pid = myproc()->pid; // owner for cancel/exit/owner check
   req->flags = 0;
   io_counters.submitted++;
   io_queue_enqueue_locked(req);
   out->id = req->id;
   out->gen = req->gen;
+  //Đẩy xuống driver -> thử gửi request xuống virtio_disk ngay nếu hw còn descriptor trống
   io_dispatch_locked();
   release(lk);
   return 0;
 }
 
-// Submit a batch of 1..IO_NREQ READ requests under a single io_lock window so
-// adjacent blocks can merge in the queue and SCAN/DEADLINE can reorder the
-// batch before the first dispatch. Returns the number of submitted requests
-// (1..count), or a negative IO_E* error if none could be submitted.
+//Gửi array gồm count block (1 <= count <= IO_NREQ) trong cùng một lần giữ io_lock.
+// count là số request muốn gửi, Giá trị trả về n là số request thực tế gửi thành công
 int
 aio_read_submit_batch(uint dev, const uint *blocknos, int count, struct io_handle *out)
 {
@@ -179,7 +180,7 @@ aio_read_submit_batch(uint dev, const uint *blocknos, int count, struct io_handl
   for (int i = 0; i < count; i++) {
     struct io_request *req = io_alloc_slot_locked();
     if (req == 0)
-      break;
+      break;// chấp nhận partial submit: đã nạp được n cái trước đó thì vẫn giữ
     req->dev = dev;
     req->blockno = blocknos[i];
     req->owner_pid = myproc()->pid;
@@ -191,6 +192,7 @@ aio_read_submit_batch(uint dev, const uint *blocknos, int count, struct io_handl
     n++;
   }
   if (n > 0)
+  // toàn bộ batch đã nằm trong hàng đợi,Dispatch một lần duy nhất ở cuối
     io_dispatch_locked();
   release(lk);
   return (n > 0) ? n : IO_EAGAIN;
@@ -231,8 +233,7 @@ io_started_locked(struct io_request *req, int head)
     io_counters.max_inflight = n;
 }
 
-// Try to take a FREE slot. Returns NULL if the pool is full: no sleep, no
-// panic, no partial state change (contract D8, T02).
+
 struct io_request *
 io_alloc_slot_locked(void)
 {
@@ -241,9 +242,7 @@ io_alloc_slot_locked(void)
     if (req->state != IO_SLOT_FREE)
       continue;
 
-    // Do not leak the previous request's disk data to the next caller. The
-    // contents are still undefined until DONE (contract D2), this just makes
-    // early reads deterministic instead of returning stale disk blocks.
+    // Xóa trắng req->data (memset) để không rò rỉ dữ liệu đĩa cũ sang caller mới
     memset(req->data, 0, sizeof(req->data));
     req->state = IO_ALLOCATED;
     req->op = IO_OP_READ;
@@ -265,9 +264,10 @@ io_alloc_slot_locked(void)
   io_counters.eagain_pool++;
   return 0;
 }
-
-// Validate a handle before any dereference: index in range, slot in use and
-// generation match. Never trust caller-provided ids (T03).
+//kiểm tra tính hợp lệ của handle h và map
+// sang con trỏ struct io_request * trong io_pool[]
+//Ngăn caller thao tác nhầm lên bộ nhớ hoặc nhầm sang một request mới
+// tái sử dụng lại cùng vị trí id
 struct io_request *
 io_lookup_handle_locked(struct io_handle h)
 {
@@ -321,9 +321,9 @@ aio_release(struct io_handle h)
   return rc;
 }
 
-// W6-I01: cancel a QUEUED request owned by the caller. The slot becomes a
-// normal terminal ERROR slot and stays owned by the caller until aio_release();
-// an INFLIGHT request cannot be aborted (virtio-blk has no abort) -> EBUSY.
+//Hủy khi còn trong hàng đợi
+//Caller chủ động hủy một request chưa đẩy xuống phần cứng (IO_QUEUED),
+// nhưng vẫn giữ handle (sau đó caller vẫn tự gọi aio_release(h) như bình thường)
 int
 aio_cancel(struct io_handle h)
 {
@@ -346,14 +346,16 @@ aio_cancel(struct io_handle h)
     req->t_complete = ticks;
     io_counters.errors++;
     io_counters.canceled++;
-    wakeup(req);
+    wakeup(req); //(nếu có waiter)
     rc = 0;
   }
   release(lk);
   return rc;
 }
 
-// W6-I01: give the handle back without consuming the result.
+//Bỏ handle luôn, không cần kết quả nữa
+//Caller từ bỏ quyền sở hữu handle trên mọi trạng thái và
+// không cần gọi aio_release(h) sau này nữa.
 int
 aio_abandon(struct io_handle h)
 {
@@ -375,8 +377,9 @@ aio_abandon(struct io_handle h)
     wakeup(req);
     io_slot_free_locked(req);
   } else if (req->state == IO_INFLIGHT) {
-    // virtio-blk has no abort: mark the slot and let the IRQ completion free it
-    // after the DMA buffer/descriptor have actually been returned.
+    // Không thể hủy DMA, nên không free ngay mà gắn cờ req->flags |= IO_REQ_ORPHAN.
+    // Sau này khi phần cứng xong và bắn ngắt IRQ vào
+    //io_async_completed_locked(), thấy cờ ORPHAN thì hàm ngắt sẽ tự động giải phóng slot (orphan_reclaimed++)
     req->flags |= IO_REQ_ORPHAN;
   } else {
     io_slot_free_locked(req);
@@ -385,14 +388,15 @@ aio_abandon(struct io_handle h)
   return rc;
 }
 
-// W6-I01: called from kexit() before p->lock (see docs/week03/lifecycle-review
-// §5.6 for the lock-order argument). Never frees an INFLIGHT slot: it only sets
-// ORPHAN, and the IRQ completion path auto-frees it after the device is done.
+//Dọn dẹp tự động khi tiến trình chết
+//Được kernel gọi tự động trong kexit() (gọi trước khi giữ p->lock để tránh deadlock thứ tự lock).
+// Nếu một tiến trình thoát hoặc bị kill khi vẫn còn
+// giữ các handle chưa release, hàm này thu hồi toàn bộ để tránh slot leak
 void
 io_owner_exit(int pid)
 {
   struct spinlock *lk = virtio_disk_io_lock();
-
+  //(đó là các slot test nội bộ của kernel)
   if (pid < 0)
     return;
   acquire(lk);
@@ -500,12 +504,9 @@ io_get_stats(struct io_stats *out)
   release(lk);
 }
 
-// W4-I01 (D23): one consistent snapshot of request + queue/policy + driver +
-// latency. Requires io_lock held; makes exactly one lock domain observation, so
-// a caller never mixes counters from two different instants. In a test build the
-// queue selftest may hold its private test_lock while calling the public
-// io_get_snapshot(); the lock order test_lock -> io_lock is safe because no
-// io_lock path ever takes test_lock (reviewed by Hoàng for the driver side).
+//giữ sẵn io_lock một lần duy nhất (khóa chung cho cả 3 tầng Request Pool – Queue/Scheduler – Driver)
+// để đóng băng toàn bộ
+//status trong một atomic window, rồi chép hết vào *out
 void
 io_snapshot_locked(struct io_snapshot *out)
 {
@@ -549,7 +550,7 @@ io_snapshot_locked(struct io_snapshot *out)
   out->last_block = ps.last_block;
   out->has_last = ps.has_last;
   out->latency = io_latency;
-  // W6-I02 command-level and lifecycle counters (same single io_lock window).
+  // command-level and lifecycle counters (same single io_lock window).
   out->commands_created = qc.commands_created;
   out->commands_dispatched = qc.commands_dispatched;
   out->merged_commands = qc.merged_commands;
@@ -602,10 +603,7 @@ aio_poll(struct io_handle h)
   return rc;
 }
 
-// Process-context wait for a terminal state (W2-I02, T05/T06). Never holds
-// io_lock across sleep(): the pin's sleep_prepare()/release()/sleep()/acquire()
-// pattern closes the lost-wakeup window. Single consumer in the MVP: a second
-// concurrent wait (waiters != 0) is refused with IO_EBUSY.
+// đưa tiến trình hiện tại vào (blocking) chờ cho đến khi request h hoàn thành
 int
 aio_wait(struct io_handle h)
 {
@@ -614,9 +612,12 @@ aio_wait(struct io_handle h)
   int rc;
 
   if (myproc() == 0)
-    return IO_EINVAL; // IRQ/scheduler context: never wait without a process
+  // chạy trong ngắt IRQ hoặc scheduler, không thuộc tiến trình nào →
+// không thể sleep() khi không có process.
+    return IO_EINVAL;
 
   acquire(lk);
+  //Handle có hợp lệ và khớp gen không?
   req = io_lookup_handle_locked(h);
   if (req == 0) {
     release(lk);
@@ -626,10 +627,13 @@ aio_wait(struct io_handle h)
     release(lk);
     return IO_EPERM;
   }
+  //Đã có process khác wait trên handle này chưa?
+  // Vì theo hợp đồng single-consumer (chỉ 1 người chờ)
   if (req->waiters != 0) {
     release(lk);
     return IO_EBUSY;
   }
+  //chốt an toàn để aio_release() không thể release slot trong lúc pro đang ngủ
   req->waiters = 1;
 
   while (req->state == IO_QUEUED || req->state == IO_INFLIGHT) {
@@ -639,7 +643,7 @@ aio_wait(struct io_handle h)
       release(lk);
       return IO_EINTR;
     }
-    sleep_prepare(req); // register the channel while still holding io_lock
+    sleep_prepare(req); //Đăng ký kênh ngủ là địa chỉ req khi vẫn đang giữ io_lock
 #ifdef IO_HW_SELFTEST
     if (io_hw_wait_hook != 0) {
       void (*fn)(void) = io_hw_wait_hook;
@@ -652,10 +656,11 @@ aio_wait(struct io_handle h)
     io_test_slept = 1;
 #endif
     release(lk);
-    sleep();
+    sleep(); //Nhường CPU, chuyển tiến trình sang SLEEPING
+    // Khi đĩa đọc xong, ngắt IRQ gọi io_async_completed_locked()
+    // và phát wakeup(req) để đánh thức tiến trình dậy).
     acquire(lk);
-    // The slot cannot be released while waiters == 1, so the generation must
-    // still match; check defensively instead of dereferencing a reused slot.
+    //Tiến trình thức dậy và lấy lại io_lock để quay lên kiểm tra lại điều kiện vòng while
     if (req->gen != h.gen) {
       req->waiters = 0;
       release(lk);
@@ -743,9 +748,6 @@ io_async_completed_locked(struct io_request *req, int dev_status)
 }
 
 #ifdef IO_SELFTEST
-// ---------------------------------------------------------------------------
-// TEST-ONLY hooks (see io_request.h). Defined only in -DIO_SELFTEST builds.
-// ---------------------------------------------------------------------------
 
 // One-shot hook consumed by aio_wait() inside the sleep_prepare()->sleep()
 // window; fn runs with io_lock held and must not sleep.

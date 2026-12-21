@@ -144,7 +144,7 @@ MUTANTS = [
 ]
 
 FORBIDDEN_PRODUCTION = (
-    r'\b(?:io_accept_selftest|io_merge_selftest|virtio_disk_try_submit_merged_read|'
+    r'\b(?:io_accept_selftest|io_merge_selftest|io_bench_selftest|'
     r'ioq_test_\w+|virtio_test_\w+|io_merge_test_\w+)\b'
 )
 
@@ -407,7 +407,7 @@ def main():
                      r'virtio_test_\w+)\b', symbols):
             raise RuntimeError('backend-only build leaked test hooks')
 
-        print('PTO-42: production build (no merge, no hooks)', flush=True)
+        print('PTO-42: production build (no test hooks)', flush=True)
         meta['builds']['production'] = H['build'](outdir, 'production', tc)
         symbols = out([tc['nm'], 'kernel/kernel'])
         leaked = re.findall(FORBIDDEN_PRODUCTION, symbols)

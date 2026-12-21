@@ -1,53 +1,11 @@
-//
-// kernel/io_request.h
-// W2-G01 contract: asynchronous block READ request layer for xv6-riscv.
-//
-// Implemented by the integrated week-2 request, queue and driver layers. This header is
-// the single source of truth for the week-2 async interface, buffer ownership
-// and locking rules. The prose contract is docs/week02/interface.md; if the two
-// ever disagree, fix both in the same PR.
-//
-// Week 3 (W3-G01) extends this header with the SCAN policy contract types and
-// queue primitives (see "W3-G01" blocks below and docs/week03/interface.md
-// D11-D20). Those declarations are a contract for W3-L01; the queue still runs
-// FCFS in this revision and killing/cancelling requests is design-only (W3-I01).
-//
-// Who implements what (week 2):
-//   io_request.c  - pool/state/handle, poll/wait/release, stats   (Hiếu, W2-I01/I02)
-//   io_queue.c    - pending queue, FCFS dispatcher, enqueue_seq   (Lợi,  W2-L01)
-//   virtio_disk.c - try-submit READ, descriptor owner/reclaim,
-//                   IRQ completion, io_lock accessor             (Hoàng, W2-H01/H02)
-//
-// MVP scope (chốt, không mở rộng trong tuần 2):
-//   - kernel-level C API only, no user syscall;
-//   - READ one block, BSIZE = 1024 bytes, one device (ROOTDEV);
-//   - FCFS queue; WRITE/log keeps the stock synchronous path;
-//   - the async READ path does NOT replace bread() (buffer-cache coherence is
-//     an open design item); tests read a fixed, read-only fixture.
-//
-// Locking: exactly one spinlock in this prototype, called io_lock and owned by
-// the virtio driver (virtio_disk_io_lock()). It protects the request pool, the
-// pending queue, request states, the descriptor allocator/rings/owner map and
-// b->disk. There is no second async lock and no nested io lock. Functions whose
-// name ends in _locked must be called with io_lock already held; they must not
-// acquire it again. Never sleep while holding io_lock: follow
-//   sleep_prepare(chan); release(io_lock); sleep(); acquire(io_lock);
-// The detailed lock table and error contract are in docs/week02/interface.md.
-//
+
 #ifndef _IO_REQUEST_H_
 #define _IO_REQUEST_H_
 
-// Include order (xv6 convention: headers do not include each other):
-//   types.h, param.h, fs.h (BSIZE), spinlock.h, then this header.
-// This keeps the project aligned with buf.h/virtio.h and avoids double-including
-// upstream headers that have no include guards.
+
 struct spinlock; // defined in spinlock.h; only a pointer is used here
 
-// Number of software request slots. Finite on purpose: a full pool must return
-// IO_EAGAIN, not sleep, not panic. Slot bytes: 16 * sizeof(struct io_request)
-// = 16 * 1080 B = 17 280 B (~16.9 KiB) of static BSS; no kalloc on this path.
-// This is an example value from the week-2 plan, fixed by the contract until
-// re-measured; changing it is a contract change.
+
 #define IO_NREQ 16
 
 // The async MVP transfers exactly one on-disk block per request.
@@ -55,9 +13,6 @@ struct spinlock; // defined in spinlock.h; only a pointer is used here
 #error "io_request.h: async READ MVP requires BSIZE == 1024"
 #endif
 
-// Public address unit is blockno (not sector). The only conversion for async
-// requests happens in the virtio disk driver: sector = blockno * 2 on the
-// pinned driver. Do not multiply twice: the request layer never stores sector.
 #define IO_SECTORS_PER_BLOCK (BSIZE / 512)
 
 // Sentinel for "no queue link" / "no descriptor head".
@@ -65,7 +20,6 @@ struct spinlock; // defined in spinlock.h; only a pointer is used here
 
 // Negative return codes used by this API. Values match Linux/xv6 user errno so a
 // future syscall layer can translate them, but the kernel does not include
-// <errno.h> (none exists in xv6). Callers must treat only 0 as success.
 #define IO_EINVAL (-22) // bad argument (dev/blockno/handle pointer)
 #define IO_ENODEV (-19) // dev != ROOTDEV (one device in the MVP)
 #define IO_ERANGE (-34) // blockno >= FSSIZE (outside device capacity)
@@ -73,15 +27,11 @@ struct spinlock; // defined in spinlock.h; only a pointer is used here
 #define IO_EAGAIN (-11) // transient resource shortage (pool full); retry later
 #define IO_EIO    (-5)  // terminal device error (virtio status != 0)
 #define IO_EBUSY  (-16) // release/wait refused while the request is still live
-// W6-I01 (owner/cancel/exit cleanup, docs/week03/lifecycle-review.md §5.3):
 #define IO_EPERM     (-1)   // handle not owned by the calling process
 #define IO_ECANCELED (-125) // terminal status of a request cancelled while QUEUED
 #define IO_EINTR     (-4)   // wait interrupted because process was killed
 
-// Request lifecycle (single global spinlock protects all of it):
-//   FREE -> ALLOCATED -> QUEUED -> INFLIGHT -> DONE | ERROR -> FREE
-// ALLOCATED is a transient state inside aio_read_submit() and is never observed
-// by another CPU. DONE/ERROR still occupy a pool slot until aio_release().
+
 enum io_state {
   IO_SLOT_FREE = 0,
   IO_ALLOCATED,
@@ -91,8 +41,6 @@ enum io_state {
   IO_ERROR,
 };
 
-// Operation tag. The MVP accepts only IO_OP_READ; the field exists so a later
-// WRITE/merge extension does not change the struct layout.
 enum io_op {
   IO_OP_READ = 0,
   IO_OP_WRITE = 1,
@@ -145,14 +93,13 @@ struct io_request {
 // Debug marker: the request was dispatched as a child of a merged READ command.
 #define IO_REQ_MERGED 0x2u
 
-// Request-layer counters for tests T02/T03/T11. Filled by io_get_stats() in
-// process context; io_get_stats() takes io_lock itself.
+// Báo cáo riêng của tầng Request:
 struct io_stats {
   uint submitted;     // successful aio_read_submit() calls (handles handed out)
-  uint completed;     // requests that reached DONE
-  uint errors;        // requests that reached ERROR
-  uint queued;        // current QUEUED count (snapshot)
-  uint inflight;      // current INFLIGHT count (snapshot)
+  uint completed;     
+  uint errors;
+  uint queued;
+  uint inflight;
   uint max_inflight;  // high-water mark since boot (evidence for R01)
   uint free_req;      // IO_NREQ - (submitted - released)
   uint eagain_pool;   // rejected submits due to a full pool
@@ -160,38 +107,28 @@ struct io_stats {
   uint released;      // cumulative terminal slots released (not a gauge)
   uint done;          // current DONE slots, still owned until release
   uint error;         // current ERROR slots, still owned until release
-  // ---- W6-I01/W6-I02 (appended; see docs/week06/hieu-pto42.md) ----
   uint canceled;         // QUEUED requests cancelled by their owner
   uint orphan_reclaimed; // INFLIGHT requests auto-freed after owner exit
   uint owner_denied;     // API calls rejected with IO_EPERM
   uint eintr;            // kill-aware waits interrupted (NOT implemented: 0)
 };
 
-// Driver counters for T08/T11 (owner: W2-H02). Filled in process context by
+// Driver counters. Filled in process context by
 // virtio_disk_get_stats(), which takes io_lock itself.
 struct io_desc_stats {
   uint free_desc;       // current free descriptor count, 0..NUM
-  uint eagain_desc;     // try-submit attempts that lacked 3 descriptors
-  uint completed_stock; // used-ring entries owned by the stock path
-  uint completed_async; // used-ring entries owned by the async path
+  uint eagain_desc;
+  uint completed_stock;
+  uint completed_async;
   uint head_reuse;      // async heads re-published before caller release (T08)
-  // ---- W6-I02 (appended) ----
-  uint merged_reaped;   // used-ring commands with 2..4 children reaped
+  uint merged_reaped;   // so lenh gop da thu hoach
   uint fanout_errors;   // child requests made ERROR by a failed merged command
 };
 
-// ---------------------------------------------------------------------------
-// W3-G01 (week 3): SCAN policy contract. Semantics are in
-// docs/week03/interface.md D11-D20; the declarations below are the interface
-// that W3-L01 implements in kernel/io_queue.c. They are a contract only: the
-// queue/dispatcher in this revision still runs FCFS. Production default stays
-// FCFS; SCAN may only be selected in a test build before the first enqueue
-// (D19). Week 4 (W4-L01/L02) adds DEADLINE and the runtime switch (D21/D22).
-// ---------------------------------------------------------------------------
 enum io_policy {
   IO_POLICY_FCFS = 0,
   IO_POLICY_SCAN = 1,
-  IO_POLICY_DEADLINE = 2, // W4-L01: age threshold + bounded position batch (D21)
+  IO_POLICY_DEADLINE = 2,
 };
 #define IO_NPOLICY 3
 
@@ -201,7 +138,7 @@ enum io_dir {
   IO_DIR_UP = 1,
 };
 
-// Bounded committed-event trace for the SCAN oracle (D18). Events are written
+// Bounded committed-event trace for the SCAN oracle. Events are written
 // under io_lock and copied out in process context; the IRQ path never prints.
 #define IOQ_TRACE_N 64
 
@@ -215,13 +152,12 @@ enum ioq_event_kind {
 // IOQ_RSN_NONE. Recorded only for committed DISPATCH events.
 enum ioq_reason {
   IOQ_RSN_NONE = 0,
-  IOQ_RSN_EXPIRED = 1,  // oldest expired request (earliest expiry, tie seq)
+  IOQ_RSN_EXPIRED = 1,  // oldest expired request 
   IOQ_RSN_POSITION = 2, // lowest blockno (tie seq), inside the batch limit
   IOQ_RSN_FIFO = 3,     // batch limit reached: oldest QUEUED request (FIFO)
 };
 
-// W4-L01 proposed D21 values (review in W4-G01 before freezing). Unit: xv6
-// timer ticks; an age threshold, not a real-time completion guarantee.
+// Ngưỡng hết hạn của DEADLINE 
 #define IOQ_DL_READ_EXPIRE 50
 #define IOQ_DL_BATCH 4
 
@@ -265,18 +201,7 @@ struct ioq_policy_state {
   int has_last;        // 0 until the first successful dispatch
 };
 
-// ---------------------------------------------------------------------------
-// W4-I01 (week 4): unified snapshot + latency aggregates.
-// Contract: docs/week04/interface.md D23 (accounting/snapshot) and D24
-// (measurement units). Every field below is observed under the SAME io_lock
-// acquisition; never rebuild a snapshot by mixing separate public calls.
-// ---------------------------------------------------------------------------
-
-// Latency aggregates of terminal async READs, in xv6 timer ticks (the pinned
-// QEMU timer fires every 1e6 cycles = 100 ms/tick, so a tick is the measurement
-// resolution, not a promise about device service time). Recorded once per
-// terminal request under io_lock; uint subtraction is wrap-safe in the D21 age
-// domain (< 2^31 ticks).
+//  Thống kê độ trễ theo đơn vị ticks
 struct io_latency_stats {
   uint samples;     // number of terminal requests included in the sums
   uint wait_sum;    // sum(t_dispatch - t_enqueue): time spent QUEUED
@@ -288,15 +213,7 @@ struct io_latency_stats {
   uint zero_total;  // samples whose total == 0 (tick too coarse: lower bound)
 };
 
-// One consistent observation of the whole async subsystem (W4-I01, D23).
-// Naming follows the week-4 accounting contract:
-//   S/C/E/R = submitted/completed/errors/released (cumulative, never decrease)
-//   Q/I/D/X = queued/inflight/done/error slots      (current gauges)
-//   F       = free_req slots, fd = desc.free_desc
-// Invariants while no cancel exists (docs/week04/interface.md D23):
-//   S = Q + I + C + E            C + E = R + D + X
-//   IO_NREQ = F + Q + I + D + X
-// After drain of an idle subsystem: S = C + E = R, Q=I=D=X=0, F=IO_NREQ, fd=NUM.
+// báo cáo tổng hợp cả 3 tầng
 struct io_snapshot {
   uint ticks_now; // time base of this snapshot (ticks, read under io_lock)
   // request layer: cumulative
@@ -332,7 +249,7 @@ struct io_snapshot {
   struct io_desc_stats desc;
   // timing aggregates
   struct io_latency_stats latency;
-  // ---- W6-I02 (appended): command-level and lifecycle counters ----
+  // ---- command-level and lifecycle counters ----
   // commands_created/dispatched count every device command (single or merged);
   // merged_commands/merged_blocks count only commands with 2..4 children;
   // dispatched still counts *child* requests, so S = Q+I+C+E keeps holding.
@@ -399,11 +316,6 @@ int aio_release(struct io_handle h);
 // caller must treat them as read-only; the pool frees the slot, not the caller.
 void *aio_data(struct io_handle h);
 
-// ---------------------------------------------------------------------------
-// W6-I01 (owner/cancel/exit, docs/week03/lifecycle-review.md §5.3-§5.6).
-// Process context, takes io_lock itself. The owner is the pid recorded by
-// aio_read_submit(); every public handle API above checks it (IO_EPERM).
-// ---------------------------------------------------------------------------
 
 // Cancel a QUEUED request owned by the caller: unlink it from the pending queue
 // under io_lock, mark it ERROR with status IO_ECANCELED, errors++/canceled++,
