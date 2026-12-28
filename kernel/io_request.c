@@ -1,5 +1,3 @@
-// Finite asynchronous request pool with generation handles
-//
 // Pool/wait integrated with queue/driver:
 // The pool state is protected by the ONE io_lock domain from the driver
 #include "types.h"
@@ -19,8 +17,6 @@ static struct io_request io_pool[IO_NREQ];
 // on demand so they cannot drift from the pool.
 static struct io_stats io_counters;
 
-// W4-I01: latency aggregates of terminal async reads (ticks, D24). Written only
-// from io_async_completed_locked() under io_lock.
 static struct io_latency_stats io_latency;
 
 #ifdef IO_HW_SELFTEST
@@ -38,8 +34,7 @@ io_hw_set_wait_hook(void (*fn)(void))
 
 #ifdef IO_SELFTEST
 // TEST-ONLY: hooks used by kernel/io_request_test.c
-// to drive completion deterministically. Declared here because aio_wait() uses
-// them before their definitions below.
+// to drive completion deterministically.
 static void (*io_wait_gap_fn)(struct io_request *);
 static struct io_request *io_timer_req;
 static int io_timer_status;
@@ -58,9 +53,7 @@ io_next_gen(uint gen)
   return gen;
 }
 
-// return a slot to the pool without a caller-held handle. Every
-// auto-free path (cancel while QUEUED, owner exit, ORPHAN completion) funnels
-// through here so released++/gen++ happen exactly once per terminal request.
+// return a slot to the pool without a caller-held handle.
 static void
 io_slot_free_locked(struct io_request *req)
 {
@@ -91,7 +84,7 @@ io_owner_ok_locked(struct io_request *req)
     return 1;
   if (myproc() == 0 || myproc()->pid != req->owner_pid) {
   //telemetry counter dùng để ghi nhận số lần một API bị từ chối vì sai quyền sở
-  // hữu handle (IO_EPERM)
+  // hữu handle
     io_counters.owner_denied++;
     return 0;
   }
@@ -242,7 +235,7 @@ io_alloc_slot_locked(void)
     if (req->state != IO_SLOT_FREE)
       continue;
 
-    // Xóa trắng req->data (memset) để không rò rỉ dữ liệu đĩa cũ sang caller mới
+    // Xóa trắng req->data để không rò rỉ dữ liệu đĩa cũ sang caller mới
     memset(req->data, 0, sizeof(req->data));
     req->state = IO_ALLOCATED;
     req->op = IO_OP_READ;
@@ -264,8 +257,7 @@ io_alloc_slot_locked(void)
   io_counters.eagain_pool++;
   return 0;
 }
-//kiểm tra tính hợp lệ của handle h và map
-// sang con trỏ struct io_request * trong io_pool[]
+
 //Ngăn caller thao tác nhầm lên bộ nhớ hoặc nhầm sang một request mới
 // tái sử dụng lại cùng vị trí id
 struct io_request *
@@ -284,8 +276,7 @@ io_lookup_handle_locked(struct io_handle h)
   return req;
 }
 
-// Release a terminal slot. DONE/ERROR only: DONE is not FREE because the
-// caller still needs the result until it releases (contract D5, T04).
+// Release a terminal slot.
 int
 io_release_locked(struct io_handle h)
 {
@@ -301,7 +292,7 @@ io_release_locked(struct io_handle h)
   return 0;
 }
 
-// Public release wrapper (I01 slice of the I02 API): takes io_lock itself.
+// Public release wrapper takes io_lock itself.
 int
 aio_release(struct io_handle h)
 {
@@ -421,9 +412,7 @@ io_owner_exit(int pid)
 }
 
 
-// W4-L02 (D22): runtime policy switch for kernel control code (no syscall yet).
-// Takes io_lock itself, so it serialises with submit, dispatch and the IRQ
-// completion path on every CPU. Process context; never call with io_lock held.
+// runtime policy switch for kernel control code
 int
 io_set_policy(enum io_policy policy)
 {
@@ -628,7 +617,7 @@ aio_wait(struct io_handle h)
     return IO_EPERM;
   }
   //Đã có process khác wait trên handle này chưa?
-  // Vì theo hợp đồng single-consumer (chỉ 1 người chờ)
+  // Vì theo hợp đồng single-consumer
   if (req->waiters != 0) {
     release(lk);
     return IO_EBUSY;
@@ -643,7 +632,7 @@ aio_wait(struct io_handle h)
       release(lk);
       return IO_EINTR;
     }
-    sleep_prepare(req); //Đăng ký kênh ngủ là địa chỉ req khi vẫn đang giữ io_lock
+    sleep_prepare(req); //địa chỉ req khi vẫn đang giữ io_lock
 #ifdef IO_HW_SELFTEST
     if (io_hw_wait_hook != 0) {
       void (*fn)(void) = io_hw_wait_hook;
@@ -690,10 +679,7 @@ aio_data(struct io_handle h)
   return data;
 }
 
-// W4-I01 (D24): aggregate one terminal request. Caller holds io_lock; the three
-// intervals are well-defined because t_enqueue is set in io_queue_enqueue_locked,
-// t_dispatch in io_started_locked (driver publish) and t_complete just above.
-// uint subtraction is wrap-safe in the D21 age domain (< 2^31 ticks).
+// Cộng dồn thống kê thời gian của 1 đơn vừa kết thúc
 static void
 io_latency_record_locked(struct io_request *req)
 {
@@ -712,13 +698,10 @@ io_latency_record_locked(struct io_request *req)
   if (total > io_latency.total_max)
     io_latency.total_max = total;
   if (total == 0)
-    io_latency.zero_total++; // same-tick sample: resolution lower bound, not 0 ms
+    io_latency.zero_total++;
 }
 
-// Canonical request completion transition (contract D7). The driver (W2-H02)
-// calls this from virtio_disk_intr() after validating the head mapping and
-// copying the 1-byte device status; the test hook calls it from the gap/timer
-// hooks. Must run with io_lock held; never sleeps itself (wakeup only).
+// serving for the driver: called from the IRQ path when a DMA completes
 void
 io_async_completed_locked(struct io_request *req, int dev_status)
 {
@@ -736,9 +719,7 @@ io_async_completed_locked(struct io_request *req, int dev_status)
   }
   req->t_complete = ticks;
   io_latency_record_locked(req);
-  // W6-I01: owner died while this request was INFLIGHT. The DMA is complete and
-  // the driver has already returned the chain/bounce buffer, so the slot can be
-  // reclaimed now -- exactly once -- without any caller-held handle.
+  // owner died while this request was INFLIGHT. 
   if (req->flags & IO_REQ_ORPHAN) {
     io_counters.orphan_reclaimed++;
     io_slot_free_locked(req);
@@ -749,8 +730,6 @@ io_async_completed_locked(struct io_request *req, int dev_status)
 
 #ifdef IO_SELFTEST
 
-// One-shot hook consumed by aio_wait() inside the sleep_prepare()->sleep()
-// window; fn runs with io_lock held and must not sleep.
 static void
 io_test_wait_gap_hook(struct io_request *req)
 {

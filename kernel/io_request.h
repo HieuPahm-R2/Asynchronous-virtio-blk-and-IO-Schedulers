@@ -268,8 +268,6 @@ struct io_snapshot {
 
 // ---------------------------------------------------------------------------
 // Public async API (kernel context). Implemented in kernel/io_request.c.
-// Context: process context unless stated otherwise. None of these may be called
-// with io_lock held; each takes the lock itself.
 // ---------------------------------------------------------------------------
 
 // One-time boot init: zero the pool, init stats, init the pending queue.
@@ -279,11 +277,7 @@ struct io_snapshot {
 void io_init(void);
 
 // Submit one READ of blockno on device dev. Returns 0 on success (handle stored
-// in *out) or a negative IO_E* code. On any error *out is left untouched.
-// - IO_EINVAL: out == 0, dev/blockno invalid form
-// - IO_ENODEV: dev != ROOTDEV
-// - IO_ERANGE: blockno >= FSSIZE
-// - IO_EAGAIN: pool full (free_req == 0); no slot consumed, counters unchanged
+// in *out) or a negative IO_E* code
 // The request may already be INFLIGHT or still QUEUED when this returns; this
 // call never waits for the device.
 int aio_read_submit(uint dev, uint blockno, struct io_handle *out);
@@ -449,20 +443,7 @@ void io_queue_get_counters_locked(struct ioq_counters *out);
 // Context: io_lock held. The full typed trace is io_queue_trace_snapshot_locked.
 int io_queue_trace_locked(uint *out, int max);
 
-// ---------------------------------------------------------------------------
-// W3-G01 (week 3): queue additions required by SCAN (implemented by W3-L01).
-// All *_locked functions require io_lock held; they never sleep or allocate.
-// Semantics: docs/week03/interface.md D14-D19.
-// ---------------------------------------------------------------------------
 
-// Remove one QUEUED request from any queue position (D17). Must preserve the
-// head/tail/count/by_id/next invariants and the enqueue_seq of every remaining
-// request. Returns void; it is a contract violation to pass a non-QUEUED
-// request. Used by SCAN tests and by the future cancel/orphan cleanup (W3-I01).
-// W6 PTO-40: if req is a child of a merged command, only req leaves: an end
-// block shrinks the command, a middle block splits it into two commands. Every
-// remaining child keeps seq/t_enqueue; each part is re-keyed by its own oldest
-// child and re-inserted in min_seq order. Nothing is dispatched here.
 void io_queue_remove_locked(struct io_request *req);
 
 // Snapshot the committed SCAN state (head/direction/policy/boundary count).
@@ -473,22 +454,15 @@ void io_queue_get_scan_state_locked(struct ioq_scan_state *out);
 // Returns the number of events copied (<= max); context: io_lock held.
 int io_queue_trace_snapshot_locked(struct ioq_trace_ev *out, int max);
 
-// W4-L02 (D22): runtime policy switch while requests are QUEUED and INFLIGHT.
-// Validates the enum before any mutation (IO_EINVAL, nothing changes); the
-// same policy is a no-op (returns 0, no epoch/counter/event). Otherwise commits
-// policy, epoch+1, switches+1 and one SWITCH event under io_lock. It never
-// touches the queue (no re-enqueue, id/gen/seq/t_enqueue unchanged) nor any
-// INFLIGHT request. Entering SCAN: head = last successful dispatch block (or 0),
-// direction = UP. Entering DEADLINE: batch_count = 0. Does not dispatch: the
-// next pick (submit/completion) uses the new policy. Context: io_lock held.
+
 int io_queue_set_policy_locked(enum io_policy policy);
 
 // Snapshot of deadline/switch state. Context: io_lock held.
 void io_queue_get_policy_state_locked(struct ioq_policy_state *out);
 
 // ---------------------------------------------------------------------------
-// W6 PTO-40 (Lợi): queue commands and READ merge (D24, docs/week06/
-// queue-merge-contract.md). The queue holds exactly ONE entry per command; a
+//  queue commands and READ merge 
+// The queue holds exactly ONE entry per command; a
 // command covers 1..IOQ_MERGE_MAX_BLOCKS contiguous blocks, each block one
 // child request (the slot whose handle the caller holds). Children are never
 // visible to a policy on their own. Policy keys of a command:
@@ -639,16 +613,7 @@ uint ioq_test_merge_limit_locked(void);
 int io_merge_sched_selftest(void);
 #endif
 
-// ---------------------------------------------------------------------------
-// TEST-ONLY hooks for `make test-io` (W2-I02). Compiled only with
-// -DIO_SELFTEST; never present in a production kernel. They let the kernel
-// selftest drive completion deterministically without a real device/IRQ:
-//   - a one-shot hook called INSIDE aio_wait(), after sleep_prepare() and
-//     before release()+sleep(), to exercise the lost-wakeup window (T06a);
-//   - a timer-tick completion so a real sleeping waiter is woken by an
-//     interrupt (T06b, controlled by a tick countdown, not a lucky delay);
-//   - a flag the selftest uses to prove the sleep path was entered.
-// ---------------------------------------------------------------------------
+
 #ifdef IO_SELFTEST
 // fn(req) runs with io_lock held, in process context, must not sleep.
 void io_test_set_wait_hook(void (*fn)(struct io_request *));
